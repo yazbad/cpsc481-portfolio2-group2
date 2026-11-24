@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Enroll - Course Registration</title>
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <!-- hard-coded prototype, not functional -->
+  <div class="layout">
+    <nav class="sidebar">
+      <h3>UCalgary Registration</h3>
+      <a href="index.html">Dashboard</a>
+      <a href="schedule.html">Schedule</a>
+      <a href="enroll.html" class="active">Enroll</a>
+      <a href="group.html">Group Enrollment</a>
+      <hr>
+      <p><strong>Cart (0)</strong></p>
+    </nav>
+
+    <div class="content">
+      <div class="topbar">
+        <input type="text" placeholder="Ask AI, Search, or Explore">
+        <select>
+          <option>Fall 2026</option>
+          <option selected>Winter 2027</option>
+        </select>
+      </div>
+
+      <main>
+      <h1>Enroll - Winter 2027</h1>
+
+      <div class="box">
+        <h2>Cart</h2>
+        <p>todo: courses in cart with checkboxes, eligibility, conflicts</p>
+      </div>
+
+      <div class="box">
+        <h2>Results</h2>
+        <p>todo: enrolled / not enrolled per course + choose alternative</p>
+      </div>
+
+      <button>Enroll selected</button>
+      <button>Group enrollment</button>
+      </main>
+    </div>
+  </div>
+
+  <button id="ask-ai">Ask AI</button>
+
+  <script src="js/main.js"></script>
+</body>
+</html>

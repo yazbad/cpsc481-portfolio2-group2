@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dashboard - Course Registration</title>
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <!-- hard-coded prototype, not functional -->
+  <div class="layout">
+    <nav class="sidebar">
+      <h3>UCalgary Registration</h3>
+      <a href="index.html" class="active">Dashboard</a>
+      <a href="schedule.html">Schedule</a>
+      <a href="enroll.html">Enroll</a>
+      <a href="group.html">Group Enrollment</a>
+      <hr>
+      <p><strong>Cart (0)</strong></p>
+    </nav>
+
+    <div class="content">
+      <div class="topbar">
+        <input type="text" placeholder="Ask AI, Search, or Explore">
+        <select>
+          <option>Fall 2026</option>
+          <option selected>Winter 2027</option>
+        </select>
+      </div>
+
+      <main>
+      <h1>Dashboard</h1>
+
+      <div class="box">
+        <h2>My Degree Plan</h2>
+        <p>todo: term cards (Fall 2026 - Winter 2028) with courses, workload points, remaining energy</p>
+      </div>
+
+      <div class="box">
+        <h2>Still Needed</h2>
+        <p>todo: list of required courses with "View &amp; plan" button</p>
+      </div>
+
+      <button>Plan another course</button>
+      <button>Plan time away</button>
+      </main>
+    </div>
+  </div>
+
+  <button id="ask-ai">Ask AI</button>
+
+  <script src="js/main.js"></script>
+</body>
+</html>
