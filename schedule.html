@@ -33,7 +33,7 @@
         <div class="page-head">
           <div>
             <h1>Schedule · Winter 2027</h1>
-            <p class="muted">Cart schedule</p>
+            <p class="muted">Cart schedule <span class="pill">Matches cart</span></p>
           </div>
           <div>
             <button class="btn">Save as…</button>
@@ -41,20 +41,97 @@
           </div>
         </div>
 
-        <section class="card">
-          <h2>Week</h2>
-          <p class="todo">todo: mon-fri grid with classes and time blocks</p>
-        </section>
+        <div class="sched-layout">
+          <div>
+            <div class="legend">
+              <span><i class="swatch class"></i>Solid: your classes</span>
+              <span><i class="swatch personal"></i>Shaded: personal time</span>
+              <span><i class="swatch shared"></i>Dashed: shared comparison</span>
+            </div>
 
-        <section class="card">
-          <h2>Schedules</h2>
-          <p class="todo">todo: cart schedule, saved drafts, shared schedules</p>
-        </section>
+            <div class="week">
+              <div class="week-head">
+                <div></div><div>Mon</div><div>Tue</div><div>Wed</div><div>Thu</div><div>Fri</div>
+              </div>
+              <div class="week-body">
+                <div class="times">
+                  <div>07:00</div>
+                  <div>08:00</div>
+                  <div>09:00</div>
+                  <div>10:00</div>
+                  <div>11:00</div>
+                  <div>12:00</div>
+                  <div>13:00</div>
+                  <div>14:00</div>
+                  <div>15:00</div>
+                  <div>16:00</div>
+                  <div>17:00</div>
+                  <div>18:00</div>
+                  <div>19:00</div>
+                  <div>20:00</div>
+                  <div>21:00</div>
+                </div>
 
-        <section class="card">
-          <h2>Time blocks</h2>
-          <p class="todo">todo: add time block, import calendar</p>
-        </section>
+                <div class="day" aria-label="Monday" style="height: 660px;">
+                  <div class="block class" style="top: 88px; height: 35px;"><b>ANTH 100 L01</b>09:00–09:50</div>
+                  <div class="block class" style="top: 132px; height: 35px;"><b>CPSC 112 L01</b>10:00–10:50</div>
+                  <div class="block class" style="top: 308px; height: 79px;"><b>CPSC 112 B01</b>14:00–15:50</div>
+                </div>
+
+                <div class="day" aria-label="Tuesday" style="height: 660px;">
+                  <div class="block personal" style="top: 0px; height: 130px;"><b>Part-time job</b>07:00–10:00</div>
+                </div>
+
+                <div class="day" aria-label="Wednesday" style="height: 660px;">
+                  <div class="block class" style="top: 88px; height: 35px;"><b>ANTH 100 L01</b>09:00–09:50</div>
+                  <div class="block class" style="top: 132px; height: 35px;"><b>CPSC 112 L01</b>10:00–10:50</div>
+                  <div class="block class" style="top: 352px; height: 35px;"><b>ANTH 100 T01</b>15:00–15:50</div>
+                </div>
+
+                <div class="day" aria-label="Thursday" style="height: 660px;"></div>
+
+                <div class="day" aria-label="Friday" style="height: 660px;">
+                  <div class="block class" style="top: 88px; height: 35px;"><b>ANTH 100 L01</b>09:00–09:50</div>
+                  <div class="block class" style="top: 132px; height: 35px;"><b>CPSC 112 L01</b>10:00–10:50</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <aside>
+            <section class="card side">
+              <h2>Schedules</h2>
+              <button class="list-btn on">Cart schedule<small>2 in cart · 0 enrolled</small></button>
+
+              <h3>Saved schedules (2)</h3>
+              <button class="list-btn">Afternoon option<small>3 courses · different from cart</small></button>
+              <button class="list-btn">Evening option<small>2 courses · different from cart</small></button>
+
+              <h3>Shared with you (1)</h3>
+              <button class="list-btn dashed">Maya's Winter 2027<small>Compare on grid</small></button>
+            </section>
+
+            <section class="card side">
+              <h2>Time blocks</h2>
+              <ul class="time-blocks">
+                <li>
+                  <div><b>Part-time job</b><br><span class="muted small">Tue 07:00–10:00</span></div>
+                  <button class="btn small">Edit</button>
+                </li>
+              </ul>
+              <div class="stack">
+                <button class="btn">+ Add time block</button>
+                <button class="btn">Import calendar (.ics)</button>
+              </div>
+            </section>
+
+            <section class="card side">
+              <h2>Weekly travel</h2>
+              <p class="small">3 campus days · estimate off</p>
+              <button class="btn">Estimate travel</button>
+            </section>
+          </aside>
+        </div>
       </main>
     </div>
   </div>
