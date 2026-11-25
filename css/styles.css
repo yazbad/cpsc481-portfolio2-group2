@@ -167,3 +167,85 @@ main { padding: 24px 28px 100px; max-width: 1280px; }
 #ask-ai:hover { background: var(--red-dark); }
 
 a.btn { text-decoration: none; color: inherit; }
+
+/* dashboard */
+.status-strip {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.status-strip > div {
+  background: #fff;
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--gold);
+  border-radius: 10px;
+  padding: 12px 14px;
+  font-size: .9rem;
+}
+.label {
+  display: block;
+  font-size: .72rem;
+  text-transform: uppercase;
+  letter-spacing: .06em;
+  color: var(--muted);
+}
+
+.term-row {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(150px, 1fr));
+  gap: 10px;
+  overflow-x: auto;
+}
+.term {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.term.selected { border: 2px solid var(--red); padding: 9px; }
+.term-name { font-weight: 700; }
+.term-status { font-size: .76rem; color: var(--muted); }
+.term-load { font-size: .8rem; color: #4a4f57; }
+
+.energy { height: 6px; background: var(--bg); border-radius: 99px; overflow: hidden; }
+.energy div { height: 100%; background: #1f7a4d; }
+
+.course-chip {
+  text-align: left;
+  font: inherit;
+  border: 1px solid #5b7bb0;
+  background: #dfe7f3;
+  border-radius: 6px;
+  padding: 5px 8px;
+  display: flex;
+  flex-direction: column;
+  cursor: pointer;
+}
+.course-chip span { font-size: .74rem; color: #4a4f57; }
+
+.need-list { list-style: none; margin: 0; padding: 0; }
+.need-list li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+}
+.need-list li:last-child { border-bottom: 0; }
+
+.tag {
+  display: inline-block;
+  font-size: .76rem;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--bg);
+  color: #4a4f57;
+}
+.tag.warn { background: var(--gold-light); color: #8a6200; }
+.tag.ok { background: #e7f5ee; color: #1f7a4d; }
+.small { font-size: .85rem; }
