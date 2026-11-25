@@ -1,67 +1,169 @@
-/* base layout, will clean up later */
-body {
-  margin: 0;
-  font-family: Arial, sans-serif;
-  color: #222;
+/* base styles */
+:root {
+  --red: #d6001c;
+  --red-dark: #a50015;
+  --red-light: #fdeced;
+  --gold: #ffcd00;
+  --gold-light: #fff6d1;
+  --ink: #1d1f23;
+  --muted: #6b7079;
+  --line: #e2e4e8;
+  --bg: #f6f7f9;
 }
 
-.layout {
-  display: flex;
-  min-height: 100vh;
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  font-size: 15px;
+  line-height: 1.45;
+}
+
+/* red to gold stripe across the top */
+body::before {
+  content: "";
+  display: block;
+  height: 5px;
+  background: linear-gradient(90deg, var(--red) 0%, var(--red) 60%, var(--gold) 100%);
+}
+
+h1 { font-size: 1.6rem; margin: 0 0 4px; }
+h2 { font-size: 1.05rem; margin: 0 0 8px; }
+.muted { color: var(--muted); }
+
+/* layout */
+.app {
+  display: grid;
+  grid-template-columns: 220px 1fr;
+  min-height: calc(100vh - 5px);
 }
 
 .sidebar {
-  width: 200px;
-  background: #f2f2f2;
-  padding: 16px;
+  background: #fff;
+  border-right: 1px solid var(--line);
+  padding: 18px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
 }
 
-.sidebar a {
-  display: block;
-  padding: 8px 0;
-  color: #222;
+.brand {
+  font-size: .85rem;
+  color: var(--muted);
+  border-left: 4px solid var(--red);
+  padding-left: 10px;
+}
+.brand b { color: var(--red); font-size: 1.05rem; }
+
+nav { display: flex; flex-direction: column; gap: 2px; }
+nav a {
   text-decoration: none;
+  color: #4a4f57;
+  padding: 9px 12px;
+  border-radius: 8px;
+  border-left: 4px solid transparent;
+  font-weight: 500;
+}
+nav a:hover { background: var(--gold-light); }
+nav a.on {
+  background: var(--red-light);
+  color: var(--red-dark);
+  border-left-color: var(--gold);
+  font-weight: 650;
 }
 
-.sidebar a.active {
-  font-weight: bold;
-  color: #c8102e;
+.cart-title {
+  font-size: .72rem;
+  text-transform: uppercase;
+  letter-spacing: .06em;
+  color: var(--muted);
 }
 
-.content {
-  flex: 1;
-}
-
+/* top bar */
 .topbar {
   display: flex;
-  gap: 10px;
-  padding: 12px 20px;
-  border-bottom: 1px solid #ddd;
+  gap: 12px;
+  padding: 14px 28px;
+  background: #fff;
+  border-bottom: 3px solid var(--gold);
 }
 
-.topbar input {
+.omnibar {
   flex: 1;
-  padding: 8px;
+  max-width: 640px;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 10px 16px;
+  font: inherit;
+}
+.omnibar:focus { outline: 2px solid var(--gold); border-color: var(--gold); }
+
+.term-pick {
+  font: inherit;
+  font-weight: 600;
+  padding: 9px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--red);
+  color: var(--red-dark);
+  background: #fff;
 }
 
-main {
-  padding: 20px;
+main { padding: 24px 28px 100px; max-width: 1280px; }
+
+.page-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 16px;
+  margin-bottom: 18px;
+  flex-wrap: wrap;
 }
 
-.box {
-  border: 2px dashed #bbb;
-  padding: 20px;
+/* cards */
+.card {
+  background: #fff;
+  border: 1px solid var(--line);
+  border-top: 3px solid var(--red);
+  border-radius: 10px;
+  padding: 16px 18px;
   margin-bottom: 16px;
-  color: #777;
 }
 
-button {
-  padding: 6px 12px;
+.todo { color: var(--muted); font-size: .9rem; }
+
+/* buttons */
+.btn {
+  font: inherit;
+  font-weight: 550;
+  font-size: .9rem;
+  padding: 8px 14px;
+  border-radius: 8px;
+  border: 1px solid #cfd2d8;
+  background: #fff;
   cursor: pointer;
 }
+.btn:hover { background: var(--gold-light); border-color: var(--gold); }
+.btn.primary { background: var(--red); border-color: var(--red); color: #fff; }
+.btn.primary:hover { background: var(--red-dark); }
 
 #ask-ai {
   position: fixed;
-  right: 20px;
-  bottom: 20px;
+  right: 22px;
+  bottom: 22px;
+  background: var(--red);
+  color: #fff;
+  border: 2px solid var(--gold);
+  border-radius: 999px;
+  padding: 12px 18px;
+  font: inherit;
+  font-weight: 650;
+  cursor: pointer;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, .2);
 }
+#ask-ai:hover { background: var(--red-dark); }
+
+a.btn { text-decoration: none; color: inherit; }

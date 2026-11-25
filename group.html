@@ -8,43 +8,50 @@
 </head>
 <body>
   <!-- hard-coded prototype, not functional -->
-  <div class="layout">
-    <nav class="sidebar">
-      <h3>UCalgary Registration</h3>
-      <a href="index.html">Dashboard</a>
-      <a href="schedule.html">Schedule</a>
-      <a href="enroll.html">Enroll</a>
-      <a href="group.html" class="active">Group Enrollment</a>
-      <hr>
-      <p><strong>Cart (0)</strong></p>
-    </nav>
+  <div class="app">
+    <aside class="sidebar">
+      <div class="brand">UCalgary<br><b>Registration</b></div>
+      <nav>
+        <a href="index.html">Dashboard</a>
+        <a href="schedule.html">Schedule</a>
+        <a href="enroll.html">Enroll</a>
+        <a href="group.html" class="on">Group Enrollment</a>
+      </nav>
+      <div class="cart-title">Cart · Winter 2027 (0)</div>
+    </aside>
 
-    <div class="content">
-      <div class="topbar">
-        <input type="text" placeholder="Ask AI, Search, or Explore">
-        <select>
+    <div class="main-col">
+      <header class="topbar">
+        <input class="omnibar" type="text" placeholder="Ask AI, Search, or Explore">
+        <select class="term-pick">
           <option>Fall 2026</option>
           <option selected>Winter 2027</option>
         </select>
-      </div>
+      </header>
 
       <main>
-      <h1>Group Enrollment</h1>
+        <div class="page-head">
+          <div>
+            <h1>Group enrollment</h1>
+            <p class="muted">Prepare courses together. Each person confirms enrollment from their own account.</p>
+          </div>
+        </div>
 
-      <div class="box">
-        <h2>Start or Join</h2>
-        <p>todo: create session / join with code</p>
-      </div>
+        <section class="card">
+          <h2>Start or join a session</h2>
+          <button class="btn primary">Create session</button>
+          <button class="btn">Join session</button>
+        </section>
 
-      <div class="box">
-        <h2>Shared Proposal</h2>
-        <p>todo: mentor's course list, leave / finish session</p>
-      </div>
+        <section class="card">
+          <h2>Shared proposal</h2>
+          <p class="todo">todo: mentor's course list, leave / finish session</p>
+        </section>
       </main>
     </div>
   </div>
 
-  <button id="ask-ai">Ask AI</button>
+  <button id="ask-ai">✦ Ask AI</button>
 
   <script src="js/main.js"></script>
 </body>

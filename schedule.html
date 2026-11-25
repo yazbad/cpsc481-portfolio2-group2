@@ -8,48 +8,58 @@
 </head>
 <body>
   <!-- hard-coded prototype, not functional -->
-  <div class="layout">
-    <nav class="sidebar">
-      <h3>UCalgary Registration</h3>
-      <a href="index.html">Dashboard</a>
-      <a href="schedule.html" class="active">Schedule</a>
-      <a href="enroll.html">Enroll</a>
-      <a href="group.html">Group Enrollment</a>
-      <hr>
-      <p><strong>Cart (0)</strong></p>
-    </nav>
+  <div class="app">
+    <aside class="sidebar">
+      <div class="brand">UCalgary<br><b>Registration</b></div>
+      <nav>
+        <a href="index.html">Dashboard</a>
+        <a href="schedule.html" class="on">Schedule</a>
+        <a href="enroll.html">Enroll</a>
+        <a href="group.html">Group Enrollment</a>
+      </nav>
+      <div class="cart-title">Cart · Winter 2027 (0)</div>
+    </aside>
 
-    <div class="content">
-      <div class="topbar">
-        <input type="text" placeholder="Ask AI, Search, or Explore">
-        <select>
+    <div class="main-col">
+      <header class="topbar">
+        <input class="omnibar" type="text" placeholder="Ask AI, Search, or Explore">
+        <select class="term-pick">
           <option>Fall 2026</option>
           <option selected>Winter 2027</option>
         </select>
-      </div>
+      </header>
 
       <main>
-      <h1>Schedule - Winter 2027</h1>
+        <div class="page-head">
+          <div>
+            <h1>Schedule · Winter 2027</h1>
+            <p class="muted">Cart schedule</p>
+          </div>
+          <div>
+            <button class="btn">Save as…</button>
+            <button class="btn">+ Add course</button>
+          </div>
+        </div>
 
-      <div class="box">
-        <h2>Weekly Grid</h2>
-        <p>todo: mon-fri grid with classes and time blocks</p>
-      </div>
+        <section class="card">
+          <h2>Week</h2>
+          <p class="todo">todo: mon-fri grid with classes and time blocks</p>
+        </section>
 
-      <div class="box">
-        <h2>Schedules</h2>
-        <p>todo: cart schedule, saved drafts, shared schedules</p>
-      </div>
+        <section class="card">
+          <h2>Schedules</h2>
+          <p class="todo">todo: cart schedule, saved drafts, shared schedules</p>
+        </section>
 
-      <div class="box">
-        <h2>Time Blocks</h2>
-        <p>todo: add time block, import calendar</p>
-      </div>
+        <section class="card">
+          <h2>Time blocks</h2>
+          <p class="todo">todo: add time block, import calendar</p>
+        </section>
       </main>
     </div>
   </div>
 
-  <button id="ask-ai">Ask AI</button>
+  <button id="ask-ai">✦ Ask AI</button>
 
   <script src="js/main.js"></script>
 </body>
