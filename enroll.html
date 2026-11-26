@@ -41,14 +41,61 @@
         </div>
 
         <section class="card">
-          <h2>Cart</h2>
-          <p class="todo">todo: courses with checkboxes, eligibility, conflicts</p>
-          <button class="btn primary">Enroll selected</button>
+          <div class="card-head">
+            <h2>Latest submission</h2>
+            <span class="muted small">9:00 AM</span>
+          </div>
+          <ul class="enroll-list">
+            <li>
+              <span class="mark ok">✓</span>
+              <div class="grow"><b>ANTH 100</b> — <b>Enrolled</b> in L01 and T01</div>
+            </li>
+            <li>
+              <span class="mark bad">✕</span>
+              <div class="grow">
+                <b>CPSC 112</b> — <b>Not enrolled.</b> L01 filled before submission. Your course remains in the cart.
+                <b>L02 is available.</b>
+              </div>
+              <button class="btn small">Choose alternative sections</button>
+            </li>
+          </ul>
         </section>
 
         <section class="card">
-          <h2>Results</h2>
-          <p class="todo">todo: enrolled / not enrolled per course + choose alternative</p>
+          <div class="card-head">
+            <h2>Cart <span class="muted">(1)</span></h2>
+            <label class="check"><input type="checkbox" checked> Select all</label>
+          </div>
+          <ul class="enroll-list">
+            <li>
+              <input type="checkbox" checked aria-label="Select CPSC 112">
+              <div class="grow">
+                <b>CPSC 112</b> <span class="muted">Computing Tools for Problem Solving</span>
+                <div class="small">L01 Mon Wed Fri 10:00–10:50 · B01 Mon 14:00–15:50</div>
+                <div class="tags"><span class="tag ok">Eligible</span><span class="tag bad">L01 full</span></div>
+              </div>
+              <button class="btn small">Change sections</button>
+            </li>
+          </ul>
+          <div class="enroll-bar">
+            <span class="muted small">Each course is submitted separately. If one fails, the others still go through.</span>
+            <button class="btn primary">Enroll selected (1)</button>
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="card-head">
+            <h2>Enrolled <span class="muted">(1)</span></h2>
+          </div>
+          <ul class="enroll-list">
+            <li>
+              <span class="mark ok">✓</span>
+              <div class="grow">
+                <b>ANTH 100</b> <span class="muted">Introduction to Anthropology</span>
+                <div class="small">L01 Mon Wed Fri 09:00–09:50 · T01 Wed 15:00–15:50</div>
+              </div>
+            </li>
+          </ul>
         </section>
       </main>
     </div>
