@@ -39,14 +39,61 @@
 
         <section class="card">
           <h2>Start or join a session</h2>
-          <button class="btn primary">Create session</button>
-          <button class="btn">Join session</button>
+          <div class="join-row">
+            <button class="btn primary">Create session</button>
+            <span class="or">or</span>
+            <input type="text" placeholder="Session code" aria-label="Session code">
+            <button class="btn">Join session</button>
+          </div>
         </section>
 
-        <section class="card">
-          <h2>Shared proposal</h2>
-          <p class="todo">todo: mentor's course list, leave / finish session</p>
-        </section>
+        <div class="group-layout">
+          <section class="card">
+            <div class="card-head">
+              <h2>Omar's shared proposal</h2>
+              <span class="small">Session <span class="code">PLAN27</span></span>
+            </div>
+
+            <div class="notice">You're following Omar's selection. <b>Personal carts stay separate</b> — nothing is added to your cart until you review and confirm.</div>
+
+            <ul class="enroll-list">
+              <li>
+                <div class="grow">
+                  <b>ANTH 100</b> <span class="muted">Introduction to Anthropology</span>
+                  <div class="small">L01 Mon Wed Fri 09:00–09:50 · T02 Thu 16:00–16:50</div>
+                  <div class="tags"><span class="tag ok">Eligible</span><span class="tag">Already in your cart (T01)</span></div>
+                </div>
+              </li>
+              <li>
+                <div class="grow">
+                  <b>CPSC 112</b> <span class="muted">Computing Tools for Problem Solving</span>
+                  <div class="small">L01 Mon Wed Fri 10:00–10:50 · B01 Mon 14:00–15:50</div>
+                  <div class="tags"><span class="tag ok">Eligible</span><span class="tag warn">L01: 2 seats left</span></div>
+                </div>
+              </li>
+            </ul>
+
+            <p class="muted small">Waiting for Omar to finish shared planning…</p>
+
+            <div class="actions">
+              <button class="btn">Leave / continue independently</button>
+              <button class="btn primary" disabled title="Opens once Omar finishes shared planning">Review my selections</button>
+            </div>
+          </section>
+
+          <aside>
+            <section class="card">
+              <h2>Members (5)</h2>
+              <ul class="members">
+                <li><span class="avatar mentor">O</span><div class="grow"><b>Omar</b><br><span class="muted small">Mentor · editing proposal</span></div></li>
+                <li><span class="avatar">J</span><div class="grow"><b>You</b><br><span class="muted small">Following</span></div></li>
+                <li><span class="avatar">L</span><div class="grow"><b>Lina</b><br><span class="muted small">Following</span></div></li>
+                <li><span class="avatar">M</span><div class="grow"><b>Marcus</b><br><span class="muted small">Following</span></div></li>
+                <li><span class="avatar">W</span><div class="grow"><b>Wei</b><br><span class="muted small">Following</span></div></li>
+              </ul>
+            </section>
+          </aside>
+        </div>
       </main>
     </div>
   </div>
