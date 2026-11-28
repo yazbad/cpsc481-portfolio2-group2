@@ -44,65 +44,73 @@
         <div class="status-strip">
           <div><span class="label">Selected term</span><b>Winter 2027</b> · Enrollment open · Appointment November 12, 9:00 AM</div>
           <div><span class="label">Winter 2027 cart</span>2 courses · <a href="enroll.html">Review &amp; enroll →</a></div>
-          <div><span class="label">Balance check</span>Winter 2027 3 pts · Fall 2027 4 pts <span class="tag ok">Balanced</span></div>
+          <div><span class="label">Balance check</span><span id="balance"></span></div>
         </div>
 
         <section class="card">
           <h2>My degree plan</h2>
           <div class="term-row">
-            <div class="term">
+            <div class="term" data-term="F26">
               <span class="term-name">Fall 2026</span>
               <span class="term-status">In progress</span>
-              <span class="term-load">1 course · 3 workload pts</span>
-              <div class="energy"><div style="width: 85%"></div></div>
-              <span class="term-load">85% remaining energy</span>
-              <button class="course-chip"><b>CPSC 331</b><span>3 pts · In progress</span></button>
+              <span class="term-load"></span>
+              <div class="energy"><div></div></div>
+              <span class="term-energy term-load"></span>
+              <div class="term-courses">
+                <button class="course-chip" data-course="CPSC 331" data-status="In progress"><b>CPSC 331</b><span>3 pts · In progress</span></button>
+              </div>
             </div>
 
-            <div class="term selected">
+            <div class="term selected" data-term="W27">
               <span class="term-name">Winter 2027</span>
               <span class="term-status">Enrollment open</span>
-              <span class="term-load">2 courses · 3 workload pts</span>
-              <div class="energy"><div style="width: 85%"></div></div>
-              <span class="term-load">85% remaining energy</span>
-              <button class="course-chip"><b>ANTH 100</b><span>2 pts · In cart</span></button>
-              <button class="course-chip"><b>CPSC 112</b><span>1 pt · In cart</span></button>
+              <span class="term-load"></span>
+              <div class="energy"><div></div></div>
+              <span class="term-energy term-load"></span>
+              <div class="term-courses">
+                <button class="course-chip" data-course="ANTH 100" data-status="In cart"><b>ANTH 100</b><span>2 pts · In cart</span></button>
+                <button class="course-chip" data-course="CPSC 112" data-status="In cart"><b>CPSC 112</b><span>1 pt · In cart</span></button>
+              </div>
             </div>
 
-            <div class="term">
+            <div class="term" data-term="SP27">
               <span class="term-name">Spring 2027</span>
               <span class="term-status">Planning only</span>
-              <span class="term-load">0 courses · 0 workload pts</span>
-              <div class="energy"><div style="width: 100%"></div></div>
-              <span class="term-load">100% remaining energy</span>
-              <span class="muted small">No courses planned</span>
+              <span class="term-load"></span>
+              <div class="energy"><div></div></div>
+              <span class="term-energy term-load"></span>
+              <div class="term-courses"></div>
             </div>
 
-            <div class="term">
+            <div class="term" data-term="SU27">
               <span class="term-name">Summer 2027</span>
               <span class="term-status">Planning only</span>
-              <span class="term-load">0 courses · 0 workload pts</span>
-              <div class="energy"><div style="width: 100%"></div></div>
-              <span class="term-load">100% remaining energy</span>
-              <span class="muted small">No courses planned</span>
+              <span class="term-load"></span>
+              <div class="energy"><div></div></div>
+              <span class="term-energy term-load"></span>
+              <div class="term-courses"></div>
             </div>
 
-            <div class="term">
+            <div class="term" data-term="F27">
               <span class="term-name">Fall 2027</span>
               <span class="term-status">Planning only</span>
-              <span class="term-load">1 course · 4 workload pts</span>
-              <div class="energy"><div style="width: 80%"></div></div>
-              <span class="term-load">80% remaining energy</span>
-              <button class="course-chip"><b>CPSC 413</b><span>4 pts · Planned</span></button>
+              <span class="term-load"></span>
+              <div class="energy"><div></div></div>
+              <span class="term-energy term-load"></span>
+              <div class="term-courses">
+                <button class="course-chip" data-course="CPSC 413" data-status="Planned"><b>CPSC 413</b><span>4 pts · Planned</span></button>
+              </div>
             </div>
 
-            <div class="term">
+            <div class="term" data-term="W28">
               <span class="term-name">Winter 2028</span>
               <span class="term-status">Planning only</span>
-              <span class="term-load">1 course · 4 workload pts</span>
-              <div class="energy"><div style="width: 80%"></div></div>
-              <span class="term-load">80% remaining energy</span>
-              <button class="course-chip"><b>CPSC 449</b><span>4 pts · Planned</span></button>
+              <span class="term-load"></span>
+              <div class="energy"><div></div></div>
+              <span class="term-energy term-load"></span>
+              <div class="term-courses">
+                <button class="course-chip" data-course="CPSC 449" data-status="Planned"><b>CPSC 449</b><span>4 pts · Planned</span></button>
+              </div>
             </div>
           </div>
         </section>
@@ -113,29 +121,60 @@
             <li>
               <div>
                 <b>CPSC 413</b> <span class="muted">Design and Analysis of Algorithms I</span>
-                <div class="small">Fall + Winter · workload 4/5 <span class="tag">Planned · Fall 2027</span></div>
+                <div class="small">Fall + Winter · workload 4/5 <span class="tag" data-need="CPSC 413"></span></div>
               </div>
-              <button class="btn">View &amp; plan</button>
+              <button class="btn" data-plan="CPSC 413">View &amp; plan</button>
             </li>
             <li>
               <div>
                 <b>CPSC 441</b> <span class="muted">Computer Networks</span>
-                <div class="small">Fall + Winter · workload 3/5 <span class="tag warn">Not planned</span></div>
+                <div class="small">Fall + Winter · workload 3/5 <span class="tag" data-need="CPSC 441"></span></div>
               </div>
-              <button class="btn">View &amp; plan</button>
+              <button class="btn" data-plan="CPSC 441">View &amp; plan</button>
             </li>
             <li>
               <div>
                 <b>CPSC 449</b> <span class="muted">Programming Paradigms</span>
-                <div class="small"><b>Winter only</b> · workload 4/5 <span class="tag">Planned · Winter 2028</span></div>
+                <div class="small"><b>Winter only</b> · workload 4/5 <span class="tag" data-need="CPSC 449"></span></div>
               </div>
-              <button class="btn">View &amp; plan</button>
+              <button class="btn" data-plan="CPSC 449">View &amp; plan</button>
             </li>
           </ul>
         </section>
       </main>
     </div>
   </div>
+
+  <!-- course planning dialog -->
+  <dialog class="modal" id="planDialog" aria-labelledby="planTitle">
+    <div class="modal-head">
+      <div>
+        <span class="label">Course planning</span>
+        <h2 id="planTitle"></h2>
+      </div>
+      <button class="close" data-close aria-label="Close">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="chips">
+        <span class="chip" id="planOffered"></span>
+        <span class="chip" id="planWorkload"></span>
+      </div>
+      <p class="small" id="planCurrent"></p>
+      <label class="field">
+        <span>Plan term</span>
+        <select id="planTerm"></select>
+      </label>
+      <p class="small" id="planPreview"></p>
+      <p class="note small" id="planNote"></p>
+    </div>
+    <div class="modal-foot">
+      <button class="btn" data-close>Cancel</button>
+      <button class="btn" id="planPlace">Place in plan</button>
+      <button class="btn primary" id="planSections"></button>
+    </div>
+  </dialog>
+
+  <div id="toasts"></div>
 
   <button id="ask-ai">✦ Ask AI</button>
 

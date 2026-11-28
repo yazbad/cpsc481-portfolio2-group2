@@ -499,3 +499,97 @@ a.btn { text-decoration: none; color: inherit; }
 @media (max-width: 900px) {
   .group-layout { grid-template-columns: 1fr; }
 }
+
+/* dialogs */
+dialog.modal {
+  border: 0;
+  border-radius: 12px;
+  padding: 0;
+  width: min(520px, 94vw);
+  box-shadow: 0 20px 60px rgba(0, 0, 0, .25);
+  border-top: 4px solid var(--red);
+}
+dialog.modal::backdrop { background: rgba(20, 22, 26, .45); }
+.modal-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  padding: 16px 18px 6px;
+}
+.modal-head h2 { margin: 2px 0 0; }
+.modal-body { padding: 4px 18px 14px; }
+.modal-foot {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+  padding: 12px 18px;
+  border-top: 1px solid var(--line);
+  flex-wrap: wrap;
+}
+.close {
+  background: none;
+  border: 0;
+  font-size: 1.4rem;
+  line-height: 1;
+  cursor: pointer;
+  color: var(--muted);
+  padding: 2px 6px;
+  border-radius: 6px;
+}
+.close:hover { background: var(--bg); }
+
+.chips { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; }
+.chip {
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 3px 10px;
+  font-size: .82rem;
+}
+
+.field { display: flex; flex-direction: column; gap: 4px; margin: 10px 0; font-weight: 600; font-size: .9rem; }
+.field select, .field input {
+  font: inherit;
+  font-weight: 400;
+  padding: 9px 10px;
+  border: 1px solid #cfd2d8;
+  border-radius: 8px;
+}
+.note {
+  background: var(--gold-light);
+  border-left: 4px solid var(--gold);
+  border-radius: 6px;
+  padding: 8px 10px;
+}
+
+/* toasts */
+#toasts {
+  position: fixed;
+  left: 50%;
+  bottom: 22px;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  z-index: 50;
+}
+.toast {
+  background: var(--ink);
+  color: #fff;
+  padding: 10px 14px;
+  border-radius: 8px;
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  font-size: .9rem;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, .25);
+}
+.toast button {
+  background: none;
+  border: 0;
+  color: var(--gold);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.term-courses { display: flex; flex-direction: column; gap: 5px; }
