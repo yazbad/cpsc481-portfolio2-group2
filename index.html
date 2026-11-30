@@ -37,7 +37,7 @@
           </div>
           <div>
             <button class="btn">+ Plan another course</button>
-            <button class="btn">Plan time away</button>
+            <button class="btn" id="awayBtn">Plan time away</button>
           </div>
         </div>
 
@@ -47,6 +47,7 @@
           <div><span class="label">Balance check</span><span id="balance"></span></div>
         </div>
 
+        <div class="alert" id="awayAlert" hidden></div>
         <section class="card">
           <h2>My degree plan</h2>
           <div class="term-row">
@@ -174,6 +175,47 @@
     </div>
   </dialog>
 
+  <!-- plan time away dialog -->
+  <dialog class="modal" id="awayDialog" aria-labelledby="awayTitle">
+    <div class="modal-head">
+      <div>
+        <span class="label">Internship or co-op</span>
+        <h2 id="awayTitle">Plan time away</h2>
+      </div>
+      <button class="close" data-close aria-label="Close">×</button>
+    </div>
+    <div class="modal-body">
+      <p class="small">Plan your time away by whole terms. Courses can't be placed in these terms while you're away.</p>
+      <div class="two">
+        <label class="field">
+          <span>First term</span>
+          <select id="awayFirst">
+            <option value="SP27" selected>Spring 2027</option>
+            <option value="SU27">Summer 2027</option>
+            <option value="F27">Fall 2027</option>
+            <option value="W28">Winter 2028</option>
+          </select>
+        </label>
+        <label class="field">
+          <span>Last term</span>
+          <select id="awayLast">
+            <option value="SP27">Spring 2027</option>
+            <option value="SU27">Summer 2027</option>
+            <option value="F27">Fall 2027</option>
+            <option value="W28" selected>Winter 2028</option>
+          </select>
+        </label>
+      </div>
+      <p class="small" id="awaySummary"></p>
+      <p class="note small" id="awayWarn"></p>
+    </div>
+    <div class="modal-foot">
+      <button class="btn danger" id="awayRemove">Remove time away</button>
+      <span class="grow"></span>
+      <button class="btn" data-close>Cancel</button>
+      <button class="btn primary" id="awaySave">Save &amp; review plan</button>
+    </div>
+  </dialog>
   <div id="toasts"></div>
 
   <button id="ask-ai">✦ Ask AI</button>
