@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Dashboard - Course Registration</title>
   <link rel="stylesheet" href="css/styles.css">
+  <link rel="stylesheet" href="css/dashboard-tooltips.css">
 </head>
 <body>
   <!-- hard-coded prototype, not functional -->
@@ -50,6 +51,39 @@
         <div class="alert" id="awayAlert" hidden></div>
         <section class="card">
           <h2>My degree plan</h2>
+
+          <div class="degree-plan-key" aria-label="Degree plan metric explanations">
+            <div class="metric-key-item">
+              <span>Workload points</span>
+              <span class="metric-help">
+                <button
+                  type="button"
+                  class="metric-help-button"
+                  aria-label="What are workload points?"
+                  aria-describedby="workload-tooltip"
+                >?</button>
+                <span class="metric-tooltip" id="workload-tooltip" role="tooltip">
+                  The total of the 1–5 workload scores given by students for all courses in that term.
+                </span>
+              </span>
+            </div>
+
+            <div class="metric-key-item">
+              <span>Remaining energy</span>
+              <span class="metric-help">
+                <button
+                  type="button"
+                  class="metric-help-button"
+                  aria-label="What is remaining energy?"
+                  aria-describedby="energy-tooltip"
+                >?</button>
+                <span class="metric-tooltip" id="energy-tooltip" role="tooltip">
+                  How much of a full course load is still available in that term.
+                </span>
+              </span>
+            </div>
+          </div>
+
           <div class="term-row">
             <div class="term" data-term="F26">
               <span class="term-name">Fall 2026</span>
