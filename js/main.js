@@ -592,3 +592,369 @@ if (secDlg) {
 
   renderEnroll();
 }
+
+// ---------- schedule: views, drafts, compare, time blocks, import, travel ----------
+
+// one course in a schedule: lecture + lab/tutorial with their times
+const crs = (code, lec, lecDays, lecStart, lecEnd, sub, subDays, subStart, subEnd) => ({
+  code, lec, sub,
+  meetings: [
+    { label: `${code} ${lec}`, days: lecDays, start: lecStart, end: lecEnd },
+    { label: `${code} ${sub}`, days: subDays, start: subStart, end: subEnd }
+  ]
+});
+
+// the cart schedule and two saved drafts
+const VIEWS = {
+  cart: {
+    name: 'Cart schedule',
+    courses: [
+      crs('ANTH 100', 'L01', 'MWF', '09:00', '09:50', 'T01', 'W', '15:00', '15:50'),
+      crs('CPSC 112', 'L01', 'MWF', '10:00', '10:50', 'B01', 'M', '14:00', '15:50')
+    ]
+  },
+  afternoon: {
+    name: 'Afternoon option',
+    courses: [
+      crs('ANTH 100', 'L01', 'MWF', '09:00', '09:50', 'T01', 'W', '15:00', '15:50'),
+      crs('CPSC 112', 'L02', 'TR', '12:30', '13:45', 'B02', 'R', '14:00', '15:50'),
+      crs('CPSC 441', 'L02', 'MWF', '14:00', '14:50', 'T02', 'R', '16:00', '16:50')
+    ]
+  },
+  evening: {
+    name: 'Evening option',
+    courses: [
+      crs('ANTH 100', 'L02', 'TR', '20:00', '21:00', 'T03', 'T', '18:00', '18:50'),
+      crs('STAT 213', 'L02', 'TR', '17:00', '18:15', 'B02', 'W', '18:00', '18:50')
+    ]
+  }
+};
+
+// maya's schedule, shown dashed when comparing
+const MAYA = [
+  { label: 'NURS 287', day: 'M', start: '09:00', end: '11:50' },
+  { label: 'NURS 289 clinical', day: 'W', start: '09:00', end: '14:50' },
+  { label: 'BIOL 205', day: 'R', start: '10:00', end: '11:15' },
+  { label: 'NURS 287 lab', day: 'F', start: '13:00', end: '15:50' }
+];
+
+let view = 'cart';
+let comparing = false;
+let travel = { on: false, mode: 'Car', minutes: 45 };
+
+let blocks = [
+  { id: 1, title: 'Part-time job', day: 'T', start: '07:00', end: '10:00', from: 'manual' }
+];
+let nextId = 2;
+
+const GRID_START = 7; // 07:00
+const HOUR_PX = 44;
+const DAY_LONG = { M: 'Monday', T: 'Tuesday', W: 'Wednesday', R: 'Thursday', F: 'Friday' };
+
+// one entry per day so classes and blocks can be compared the same way
+const meetingsOf = (v) => VIEWS[v].courses.flatMap((c) => c.meetings.flatMap((m) => m.days.split('').map((d) => ({ label: m.label, day: d, start: m.start, end: m.end }))));
+const classMeetings = () => meetingsOf(view);
+const sameTime = (a, b) => a.day === b.day && toMin(a.start) < toMin(b.end) && toMin(b.start) < toMin(a.end);
+const campusDays = (v) => 'MTWRF'.split('').filter((d) => meetingsOf(v).some((m) => m.day === d));
+
+// what changes if a draft replaces the cart
+function diffWithCart(v) {
+  const cart = VIEWS.cart.courses; const draft = VIEWS[v].courses;
+  const add = draft.filter((d) => !cart.some((c) => c.code === d.code));
+  const change = draft.filter((d) => cart.some((c) => c.code === d.code && (c.lec !== d.lec || c.sub !== d.sub)))
+    .map((d) => ({ to: d, from: cart.find((c) => c.code === d.code) }));
+  const remove = cart.filter((c) => !draft.some((d) => d.code === c.code));
+  return { add, change, remove, same: !add.length && !change.length && !remove.length };
+}
+
+function drawSchedule() {
+  const classes = classMeetings();
+  document.querySelectorAll('.day').forEach((col) => { col.innerHTML = ''; });
+  // when comparing, your stuff takes the left 64% and maya's the rest
+  const lane = comparing ? 64 : 100;
+
+  const place = (item, kind, half) => {
+    const top = (toMin(item.start) - GRID_START * 60) / 60 * HOUR_PX;
+    const height = (toMin(item.end) - toMin(item.start)) / 60 * HOUR_PX - 2;
+    const el = document.createElement(kind === 'personal' ? 'button' : 'div');
+    el.className = `block ${kind}${item.conflict ? ' conflict' : ''}`;
+    el.style.top = top + 'px';
+    el.style.height = height + 'px';
+    const left = kind === 'shared' ? 65 : half === 'right' ? lane / 2 : 0;
+    const width = kind === 'shared' ? 34 : half ? lane / 2 : lane;
+    el.style.left = `calc(${left}% + 3px)`;
+    el.style.width = `calc(${width}% - 6px)`;
+    el.style.right = 'auto';
+    el.innerHTML = `<b>${item.label}</b>${item.start}–${item.end}${item.conflict ? '<em>⚠ Conflict</em>' : ''}`;
+    if (kind === 'personal') el.addEventListener('click', () => openBlock(item.id));
+    document.querySelector(`.day[data-day="${item.day}"]`).appendChild(el);
+  };
+
+  const clashes = [];
+  classes.forEach((c) => {
+    c.conflict = blocks.some((b) => sameTime(b, c)) || classes.some((o) => o !== c && o.label.slice(0, 8) !== c.label.slice(0, 8) && sameTime(o, c));
+    place(c, 'class', blocks.some((b) => sameTime(b, c)) ? 'left' : '');
+  });
+  blocks.forEach((b) => {
+    const hit = classes.filter((c) => sameTime(b, c));
+    hit.forEach((c) => clashes.push(`${b.title} overlaps ${c.label} (${DAY_NAMES[b.day]} ${c.start}–${c.end})`));
+    place({ ...b, label: b.title, conflict: hit.length > 0 }, 'personal', hit.length ? 'right' : '');
+  });
+  if (comparing) MAYA.forEach((m) => place({ ...m, label: `Maya · ${m.label}` }, 'shared'));
+
+  // warning above the grid
+  const alert = document.getElementById('conflictAlert');
+  alert.hidden = !clashes.length;
+  alert.innerHTML = `<b>⚠ ${clashes.length} schedule conflict${clashes.length === 1 ? '' : 's'}:</b> ${clashes.join('; ')}.`;
+
+  // days you're both on campus
+  const cmp = document.getElementById('compareAlert');
+  cmp.hidden = !comparing;
+  if (comparing) {
+    const span = (list) => `${list.map((m) => m.start).sort()[0]}–${list.map((m) => m.end).sort().pop()}`;
+    const both = campusDays(view).filter((d) => MAYA.some((m) => m.day === d));
+    cmp.innerHTML = `<b>Comparing with Maya's Winter 2027.</b> You're both on campus ${both.length ? both.map((d) => DAY_NAMES[d]).join(', ') : 'on no days'}.` +
+      (both.length ? `<ul class="plain">${both.map((d) => `<li><b>${DAY_NAMES[d]}</b> you ${span(classes.filter((m) => m.day === d))} · Maya ${span(MAYA.filter((m) => m.day === d))}</li>`).join('')}</ul>` : '');
+  }
+
+  // header + schedule list
+  const diff = view === 'cart' ? null : diffWithCart(view);
+  document.getElementById('viewName').textContent = VIEWS[view].name;
+  const status = document.getElementById('viewStatus');
+  status.textContent = !diff || diff.same ? 'Matches cart' : 'Different from cart';
+  status.className = !diff || diff.same ? 'pill' : 'pill warn';
+  document.getElementById('updateCartBtn').hidden = !diff || diff.same;
+  document.querySelectorAll('[data-view]').forEach((b) => {
+    const v = b.dataset.view;
+    b.classList.toggle('on', v === view);
+    b.querySelector('small').textContent = v === 'cart'
+      ? `${VIEWS.cart.courses.length} in cart · 0 enrolled`
+      : `${VIEWS[v].courses.length} courses · ${diffWithCart(v).same ? 'matches cart' : 'different from cart'}`;
+  });
+  const maya = document.getElementById('mayaBtn');
+  maya.classList.toggle('on', comparing);
+  maya.querySelector('small').textContent = comparing ? 'Comparing · click to stop' : 'Compare on grid';
+
+  // travel
+  const days = campusDays(view).length;
+  const mins = days * 2 * travel.minutes;
+  document.getElementById('travelText').textContent = travel.on
+    ? `${days} campus days · ${days * 2} trips · ${Math.floor(mins / 60)} h ${mins % 60} min a week by ${travel.mode.toLowerCase()}`
+    : `${days} campus days · estimate off`;
+  document.getElementById('travelBtn').textContent = travel.on ? 'Edit estimate' : 'Estimate travel';
+
+  // time block list
+  document.getElementById('blockCount').textContent = `(${blocks.length})`;
+  document.getElementById('blockList').innerHTML = blocks.map((b) => `<li>
+      <div><b>${b.title}</b><br><span class="muted small">${DAY_NAMES[b.day]} ${b.start}–${b.end}${b.from === 'calendar' ? ' · from calendar' : ''}</span></div>
+      <div class="row-actions">
+        <button class="btn small" data-edit="${b.id}">Edit</button>
+        <button class="close" data-remove="${b.id}" aria-label="Remove ${b.title}">×</button>
+      </div>
+    </li>`).join('') || '<li class="muted small">No time blocks yet.</li>';
+  document.querySelectorAll('[data-edit]').forEach((x) => x.addEventListener('click', () => openBlock(Number(x.dataset.edit))));
+  document.querySelectorAll('[data-remove]').forEach((x) => x.addEventListener('click', () => removeBlock(Number(x.dataset.remove))));
+}
+
+function removeBlock(id) {
+  const before = blocks.map((b) => ({ ...b }));
+  const b = blocks.find((x) => x.id === id);
+  blocks = blocks.filter((x) => x.id !== id);
+  drawSchedule();
+  toast(`${b.title} removed.`, () => { blocks = before; drawSchedule(); });
+}
+
+// add / edit dialog
+const blockDlg = document.getElementById('blockDialog');
+let editing = null;
+
+function openBlock(id) {
+  editing = id ? blocks.find((b) => b.id === id) : null;
+  document.getElementById('blockTitle').textContent = editing ? 'Edit time block' : 'Add time block';
+  document.getElementById('blockName').value = editing ? editing.title : '';
+  document.getElementById('blockDay').value = editing ? editing.day : 'T';
+  document.getElementById('blockStart').value = editing ? editing.start : '';
+  document.getElementById('blockEnd').value = editing ? editing.end : '';
+  document.getElementById('blockRemove').style.display = editing ? '' : 'none';
+  checkBlock(false);
+  blockDlg.showModal();
+}
+
+// returns the form values, or null if something's wrong
+function checkBlock(showErrors) {
+  const v = {
+    title: document.getElementById('blockName').value.trim(),
+    day: document.getElementById('blockDay').value,
+    start: document.getElementById('blockStart').value,
+    end: document.getElementById('blockEnd').value
+  };
+  let error = '';
+  if (!v.title) error = 'Add a title.';
+  else if (!v.start || !v.end) error = 'Set a start and end time.';
+  else if (toMin(v.end) <= toMin(v.start)) error = 'End time has to be after the start time.';
+  else if (toMin(v.start) < 7 * 60 || toMin(v.end) > 22 * 60) error = 'Times have to be between 07:00 and 22:00.';
+  document.getElementById('blockError').textContent = showErrors ? error : '';
+
+  // peer eval fix: warn about conflicts before saving
+  const warn = document.getElementById('blockWarn');
+  const hit = error ? [] : classMeetings().filter((c) => sameTime(v, c));
+  warn.style.display = hit.length ? '' : 'none';
+  warn.innerHTML = `<b>⚠ This overlaps ${hit.map((c) => `${c.label} (${c.start}–${c.end})`).join(', ')}.</b> You can still save it; the class will be marked as a conflict so you can pick another section.`;
+  document.getElementById('blockSave').disabled = !!error;
+  return error ? null : v;
+}
+
+if (blockDlg) {
+  ['blockName', 'blockDay', 'blockStart', 'blockEnd'].forEach((id) =>
+    document.getElementById(id).addEventListener('input', () => checkBlock(id === 'blockEnd' || id === 'blockStart')));
+
+  document.getElementById('blockSave').addEventListener('click', () => {
+    const v = checkBlock(true);
+    if (!v) return;
+    const before = blocks.map((b) => ({ ...b }));
+    if (editing) Object.assign(editing, v);
+    else blocks.push({ id: nextId++, from: 'manual', ...v });
+    blockDlg.close();
+    drawSchedule();
+    toast(`${v.title} ${editing ? 'updated' : 'added'}: ${DAY_LONG[v.day]} ${v.start}–${v.end}.`, () => { blocks = before; drawSchedule(); });
+  });
+
+  document.getElementById('blockRemove').addEventListener('click', () => {
+    blockDlg.close();
+    removeBlock(editing.id);
+  });
+  document.getElementById('addBlockBtn').addEventListener('click', () => openBlock(null));
+}
+
+// calendar import
+// pulls title, weekday(s) and times out of a .ics file
+function readIcs(text) {
+  const ICS_DAYS = { MO: 'M', TU: 'T', WE: 'W', TH: 'R', FR: 'F', SA: 'Sat', SU: 'Sun' };
+  const JS_DAYS = ['Sun', 'M', 'T', 'W', 'R', 'F', 'Sat'];
+  const events = text.split('BEGIN:VEVENT').slice(1);
+  const out = [];
+  events.forEach((ev) => {
+    const get = (key) => { const m = ev.match(new RegExp(`^${key}[^:]*:(.*)$`, 'm')); return m ? m[1].trim() : ''; };
+    const s = get('DTSTART').match(/(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})/);
+    const e = get('DTEND').match(/T(\d{2})(\d{2})/);
+    if (!s || !e) return;
+    const start = `${s[4]}:${s[5]}`; const end = `${e[1]}:${e[2]}`;
+    const byday = get('RRULE').match(/BYDAY=([A-Z,]+)/);
+    const days = byday ? byday[1].split(',').map((d) => ICS_DAYS[d]) : [JS_DAYS[new Date(+s[1], +s[2] - 1, +s[3]).getDay()]];
+    days.forEach((day) => out.push({
+      title: get('SUMMARY') || 'Busy', day, start, end,
+      ok: 'MTWRF'.includes(day) && day.length === 1 && toMin(start) >= 7 * 60 && toMin(end) <= 22 * 60
+    }));
+  });
+  return out;
+}
+
+const importDlg = document.getElementById('importDialog');
+let found = [];
+
+function showFound(name) {
+  document.getElementById('dropText').textContent = `📅 ${name}`;
+  const good = found.filter((f) => f.ok);
+  document.getElementById('importPreview').innerHTML = found.length
+    ? `<p class="small"><b>${good.length} event${good.length === 1 ? '' : 's'} to import</b></p><ul class="small import-list">${found.map((f) =>
+      `<li>${f.ok ? '✓' : '<span class="muted">skipped —</span>'} ${f.title} · ${DAY_NAMES[f.day] || f.day} ${f.start}–${f.end}${f.ok ? '' : ' <span class="muted">(weekend or outside 07:00–22:00)</span>'}</li>`).join('')}</ul>`
+    : '<p class="small bad-text">No events found in that file. Make sure it\'s a calendar export (.ics).</p>';
+  document.getElementById('importGo').disabled = !good.length;
+}
+
+if (importDlg) {
+  document.getElementById('importBtn').addEventListener('click', () => {
+    found = [];
+    document.getElementById('dropText').innerHTML = '<b>Drop a .ics file here</b> or click to choose one';
+    document.getElementById('importPreview').innerHTML = '';
+    document.getElementById('importGo').disabled = true;
+    importDlg.showModal();
+  });
+
+  const readFile = (file) => {
+    if (!file) return;
+    const r = new FileReader();
+    r.onload = () => { found = readIcs(String(r.result)); showFound(file.name); };
+    r.readAsText(file);
+  };
+  document.getElementById('icsFile').addEventListener('change', (e) => readFile(e.target.files[0]));
+  const zone = document.getElementById('dropZone');
+  zone.addEventListener('dragover', (e) => { e.preventDefault(); zone.classList.add('over'); });
+  zone.addEventListener('dragleave', () => zone.classList.remove('over'));
+  zone.addEventListener('drop', (e) => { e.preventDefault(); zone.classList.remove('over'); readFile(e.dataTransfer.files[0]); });
+
+  document.getElementById('importGo').addEventListener('click', () => {
+    const before = blocks.map((b) => ({ ...b }));
+    const add = found.filter((f) => f.ok);
+    add.forEach((f) => blocks.push({ id: nextId++, title: f.title, day: f.day, start: f.start, end: f.end, from: 'calendar' }));
+    importDlg.close();
+    drawSchedule();
+    toast(`${add.length} event${add.length === 1 ? '' : 's'} imported as time blocks.`, () => { blocks = before; drawSchedule(); });
+  });
+}
+
+// switching schedules + comparing
+document.querySelectorAll('[data-view]').forEach((b) => b.addEventListener('click', () => {
+  view = b.dataset.view;
+  drawSchedule();
+}));
+const mayaBtn = document.getElementById('mayaBtn');
+if (mayaBtn) mayaBtn.addEventListener('click', () => { comparing = !comparing; drawSchedule(); });
+
+// update cart from a draft
+const updateDlg = document.getElementById('updateDialog');
+if (updateDlg) {
+  const secs = (c) => `${c.lec} + ${c.sub}`;
+  document.getElementById('updateCartBtn').addEventListener('click', () => {
+    const d = diffWithCart(view);
+    document.getElementById('updateEyebrow').textContent = `“${VIEWS[view].name}” → Winter 2027 cart`;
+    document.getElementById('updateDiff').innerHTML = `
+      <li><b>Add</b> ${d.add.length ? d.add.map((c) => `${c.code} (${secs(c)})`).join(', ') : '<span class="muted">nothing</span>'}</li>
+      <li><b>Change sections</b> ${d.change.length ? d.change.map((x) => `${x.to.code}: ${secs(x.from)} → ${secs(x.to)}`).join(', ') : '<span class="muted">nothing</span>'}</li>
+      <li><b>Remove</b> ${d.remove.length ? d.remove.map((c) => c.code).join(', ') : '<span class="muted">nothing</span>'}</li>`;
+    updateDlg.showModal();
+  });
+  document.getElementById('updateGo').addEventListener('click', () => {
+    const before = VIEWS.cart.courses;
+    VIEWS.cart.courses = VIEWS[view].courses.map((c) => ({ ...c }));
+    updateDlg.close();
+    drawSchedule();
+    toast(`Cart updated from “${VIEWS[view].name}”.`, () => { VIEWS.cart.courses = before; drawSchedule(); });
+  });
+}
+
+// weekly travel
+const travelDlg = document.getElementById('travelDialog');
+function travelPreview() {
+  const on = document.getElementById('travelOn').checked;
+  const mins = Number(document.getElementById('travelMin').value);
+  const ok = mins >= 1 && mins <= 240;
+  document.getElementById('travelMode').disabled = !on;
+  document.getElementById('travelMin').disabled = !on;
+  const days = campusDays(view).length; const total = days * 2 * mins;
+  const p = document.getElementById('travelPreview');
+  p.style.display = on ? '' : 'none';
+  p.innerHTML = ok
+    ? `${days} campus days · ${days * 2} trips · <b>${Math.floor(total / 60)} h ${total % 60} min a week</b> by ${document.getElementById('travelMode').value.toLowerCase()}`
+    : '<span class="bad-text">Enter between 1 and 240 minutes.</span>';
+  document.getElementById('travelSave').disabled = on && !ok;
+}
+if (travelDlg) {
+  document.getElementById('travelBtn').addEventListener('click', () => {
+    document.getElementById('travelEyebrow').textContent = VIEWS[view].name;
+    document.getElementById('travelOn').checked = true;
+    document.getElementById('travelMode').value = travel.mode;
+    document.getElementById('travelMin').value = travel.minutes;
+    travelPreview();
+    travelDlg.showModal();
+  });
+  ['travelOn', 'travelMode', 'travelMin'].forEach((id) => document.getElementById(id).addEventListener('input', travelPreview));
+  document.getElementById('travelSave').addEventListener('click', () => {
+    travel = { on: document.getElementById('travelOn').checked, mode: document.getElementById('travelMode').value, minutes: Number(document.getElementById('travelMin').value) };
+    travelDlg.close();
+    drawSchedule();
+    toast(travel.on ? 'Travel estimate saved.' : 'Travel estimate turned off.');
+  });
+}
+
+if (document.getElementById('blockList')) drawSchedule();

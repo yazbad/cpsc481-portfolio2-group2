@@ -33,9 +33,10 @@
         <div class="page-head">
           <div>
             <h1>Schedule · Winter 2027</h1>
-            <p class="muted">Cart schedule <span class="pill">Matches cart</span></p>
+            <p class="muted"><span id="viewName">Cart schedule</span> <span class="pill" id="viewStatus">Matches cart</span></p>
           </div>
           <div>
+            <button class="btn primary" id="updateCartBtn" hidden>Update cart…</button>
             <button class="btn">Save as…</button>
             <button class="btn">+ Add course</button>
           </div>
@@ -43,10 +44,14 @@
 
         <div class="sched-layout">
           <div>
+            <div class="alert" id="conflictAlert" hidden></div>
+            <div class="alert info" id="compareAlert" hidden></div>
+
             <div class="legend">
               <span><i class="swatch class"></i>Solid: your classes</span>
               <span><i class="swatch personal"></i>Shaded: personal time</span>
               <span><i class="swatch shared"></i>Dashed: shared comparison</span>
+              <span><i class="swatch conflict"></i>Red edge + ⚠: conflict</span>
             </div>
 
             <div class="week">
@@ -71,29 +76,12 @@
                   <div>20:00</div>
                   <div>21:00</div>
                 </div>
-
-                <div class="day" aria-label="Monday" style="height: 660px;">
-                  <div class="block class" style="top: 88px; height: 35px;"><b>ANTH 100 L01</b>09:00–09:50</div>
-                  <div class="block class" style="top: 132px; height: 35px;"><b>CPSC 112 L01</b>10:00–10:50</div>
-                  <div class="block class" style="top: 308px; height: 79px;"><b>CPSC 112 B01</b>14:00–15:50</div>
-                </div>
-
-                <div class="day" aria-label="Tuesday" style="height: 660px;">
-                  <div class="block personal" style="top: 0px; height: 130px;"><b>Part-time job</b>07:00–10:00</div>
-                </div>
-
-                <div class="day" aria-label="Wednesday" style="height: 660px;">
-                  <div class="block class" style="top: 88px; height: 35px;"><b>ANTH 100 L01</b>09:00–09:50</div>
-                  <div class="block class" style="top: 132px; height: 35px;"><b>CPSC 112 L01</b>10:00–10:50</div>
-                  <div class="block class" style="top: 352px; height: 35px;"><b>ANTH 100 T01</b>15:00–15:50</div>
-                </div>
-
-                <div class="day" aria-label="Thursday" style="height: 660px;"></div>
-
-                <div class="day" aria-label="Friday" style="height: 660px;">
-                  <div class="block class" style="top: 88px; height: 35px;"><b>ANTH 100 L01</b>09:00–09:50</div>
-                  <div class="block class" style="top: 132px; height: 35px;"><b>CPSC 112 L01</b>10:00–10:50</div>
-                </div>
+                <!-- blocks get drawn into these by main.js -->
+                <div class="day" data-day="M" aria-label="Monday"></div>
+                <div class="day" data-day="T" aria-label="Tuesday"></div>
+                <div class="day" data-day="W" aria-label="Wednesday"></div>
+                <div class="day" data-day="R" aria-label="Thursday"></div>
+                <div class="day" data-day="F" aria-label="Friday"></div>
               </div>
             </div>
           </div>
@@ -101,40 +89,159 @@
           <aside>
             <section class="card side">
               <h2>Schedules</h2>
-              <button class="list-btn on">Cart schedule<small>2 in cart · 0 enrolled</small></button>
+              <button class="list-btn" data-view="cart">Cart schedule<small></small></button>
 
               <h3>Saved schedules (2)</h3>
-              <button class="list-btn">Afternoon option<small>3 courses · different from cart</small></button>
-              <button class="list-btn">Evening option<small>2 courses · different from cart</small></button>
+              <button class="list-btn" data-view="afternoon">Afternoon option<small></small></button>
+              <button class="list-btn" data-view="evening">Evening option<small></small></button>
 
               <h3>Shared with you (1)</h3>
-              <button class="list-btn dashed">Maya's Winter 2027<small>Compare on grid</small></button>
+              <button class="list-btn dashed" id="mayaBtn">Maya's Winter 2027<small>Compare on grid</small></button>
             </section>
 
             <section class="card side">
-              <h2>Time blocks</h2>
-              <ul class="time-blocks">
-                <li>
-                  <div><b>Part-time job</b><br><span class="muted small">Tue 07:00–10:00</span></div>
-                  <button class="btn small">Edit</button>
-                </li>
-              </ul>
+              <h2>Time blocks <span class="muted small" id="blockCount"></span></h2>
+              <p class="muted small">Work, gym, appointments. They count as conflicts.</p>
+              <ul class="time-blocks" id="blockList"></ul>
               <div class="stack">
-                <button class="btn">+ Add time block</button>
-                <button class="btn">Import calendar (.ics)</button>
+                <button class="btn" id="addBlockBtn">+ Add time block</button>
+                <button class="btn" id="importBtn">Import calendar (.ics)</button>
               </div>
             </section>
 
             <section class="card side">
               <h2>Weekly travel</h2>
-              <p class="small">3 campus days · estimate off</p>
-              <button class="btn">Estimate travel</button>
+              <p class="small" id="travelText"></p>
+              <button class="btn" id="travelBtn">Estimate travel</button>
             </section>
           </aside>
         </div>
       </main>
     </div>
   </div>
+
+  <!-- add / edit time block dialog -->
+  <dialog class="modal" id="blockDialog" aria-labelledby="blockTitle">
+    <div class="modal-head">
+      <div>
+        <span class="label">Cart schedule · Winter 2027</span>
+        <h2 id="blockTitle">Add time block</h2>
+      </div>
+      <button class="close" data-close aria-label="Close">×</button>
+    </div>
+    <div class="modal-body">
+      <label class="field">
+        <span>Title</span>
+        <input id="blockName" placeholder="Work, gym, appointment">
+      </label>
+      <label class="field">
+        <span>Day</span>
+        <select id="blockDay">
+          <option value="M">Monday</option>
+          <option value="T">Tuesday</option>
+          <option value="W">Wednesday</option>
+          <option value="R">Thursday</option>
+          <option value="F">Friday</option>
+        </select>
+      </label>
+      <div class="two">
+        <label class="field">
+          <span>Start</span>
+          <input id="blockStart" type="time" min="07:00" max="22:00" step="300">
+        </label>
+        <label class="field">
+          <span>End</span>
+          <input id="blockEnd" type="time" min="07:00" max="22:00" step="300">
+        </label>
+      </div>
+      <p class="small bad-text" id="blockError"></p>
+      <p class="note small" id="blockWarn"></p>
+    </div>
+    <div class="modal-foot">
+      <button class="btn danger" id="blockRemove">Remove</button>
+      <span class="grow"></span>
+      <button class="btn" data-close>Cancel</button>
+      <button class="btn primary" id="blockSave">Save time block</button>
+    </div>
+  </dialog>
+
+  <!-- import calendar dialog -->
+  <dialog class="modal" id="importDialog" aria-labelledby="importTitle">
+    <div class="modal-head">
+      <div>
+        <span class="label">Cart schedule · Winter 2027</span>
+        <h2 id="importTitle">Import calendar</h2>
+      </div>
+      <button class="close" data-close aria-label="Close">×</button>
+    </div>
+    <div class="modal-body">
+      <p class="small">Choose a calendar file (.ics) from Google Calendar, Outlook or Apple Calendar. Weekday events between 07:00 and 22:00 become time blocks.</p>
+      <label class="drop" id="dropZone">
+        <input type="file" id="icsFile" accept=".ics,text/calendar" hidden>
+        <span id="dropText"><b>Drop a .ics file here</b> or click to choose one</span>
+      </label>
+      <div id="importPreview"></div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn" data-close>Cancel</button>
+      <button class="btn primary" id="importGo" disabled>Import events</button>
+    </div>
+  </dialog>
+
+  <!-- update cart preview dialog -->
+  <dialog class="modal" id="updateDialog" aria-labelledby="updateTitle">
+    <div class="modal-head">
+      <div>
+        <span class="label" id="updateEyebrow"></span>
+        <h2 id="updateTitle">Update cart from draft</h2>
+      </div>
+      <button class="close" data-close aria-label="Close">×</button>
+    </div>
+    <div class="modal-body">
+      <p class="small">Here's exactly what will change in your cart:</p>
+      <ul class="diff" id="updateDiff"></ul>
+      <p class="muted small">This doesn't enroll you in anything. You'll still review and enroll from the Enroll page.</p>
+    </div>
+    <div class="modal-foot">
+      <button class="btn" data-close>Cancel</button>
+      <button class="btn primary" id="updateGo">Confirm cart update</button>
+    </div>
+  </dialog>
+
+  <!-- weekly travel dialog -->
+  <dialog class="modal" id="travelDialog" aria-labelledby="travelTitle">
+    <div class="modal-head">
+      <div>
+        <span class="label" id="travelEyebrow"></span>
+        <h2 id="travelTitle">Weekly travel estimate</h2>
+      </div>
+      <button class="close" data-close aria-label="Close">×</button>
+    </div>
+    <div class="modal-body">
+      <label class="check"><input type="checkbox" id="travelOn" checked> Show a weekly travel estimate</label>
+      <label class="field">
+        <span>Travel mode</span>
+        <select id="travelMode">
+          <option>Car</option>
+          <option>Carpool</option>
+          <option>Transit</option>
+          <option>Bike</option>
+          <option>Walk</option>
+        </select>
+      </label>
+      <label class="field">
+        <span>Minutes each way</span>
+        <input type="number" id="travelMin" min="1" max="240" value="45">
+      </label>
+      <p class="note small" id="travelPreview"></p>
+    </div>
+    <div class="modal-foot">
+      <button class="btn" data-close>Cancel</button>
+      <button class="btn primary" id="travelSave">Save estimate</button>
+    </div>
+  </dialog>
+
+  <div id="toasts"></div>
 
   <button id="ask-ai">✦ Ask AI</button>
 
