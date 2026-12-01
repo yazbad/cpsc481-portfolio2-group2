@@ -17,7 +17,7 @@
         <a href="enroll.html">Enroll</a>
         <a href="group.html" class="on">Group Enrollment</a>
       </nav>
-      <div class="cart-title">Cart · Winter 2027 (0)</div>
+      <a class="cart-title" href="enroll.html">Cart · Winter 2027 (2)</a>
     </aside>
 
     <div class="main-col">
@@ -37,66 +37,79 @@
           </div>
         </div>
 
-        <section class="card">
-          <h2>Start or join a session</h2>
-          <div class="join-row">
-            <button class="btn primary">Create session</button>
-            <span class="or">or</span>
-            <input type="text" placeholder="Session code" aria-label="Session code">
-            <button class="btn">Join session</button>
-          </div>
-        </section>
-
-        <div class="group-layout">
-          <section class="card">
-            <div class="card-head">
-              <h2>Omar's shared proposal</h2>
-              <span class="small">Session <span class="code">PLAN27</span></span>
-            </div>
-
-            <div class="notice">You're following Omar's selection. <b>Personal carts stay separate</b> — nothing is added to your cart until you review and confirm.</div>
-
-            <ul class="enroll-list">
-              <li>
-                <div class="grow">
-                  <b>ANTH 100</b> <span class="muted">Introduction to Anthropology</span>
-                  <div class="small">L01 Mon Wed Fri 09:00–09:50 · T02 Thu 16:00–16:50</div>
-                  <div class="tags"><span class="tag ok">Eligible</span><span class="tag">Already in your cart (T01)</span></div>
-                </div>
-              </li>
-              <li>
-                <div class="grow">
-                  <b>CPSC 112</b> <span class="muted">Computing Tools for Problem Solving</span>
-                  <div class="small">L01 Mon Wed Fri 10:00–10:50 · B01 Mon 14:00–15:50</div>
-                  <div class="tags"><span class="tag ok">Eligible</span><span class="tag warn">L01: 2 seats left</span></div>
-                </div>
-              </li>
-            </ul>
-
-            <p class="muted small">Waiting for Omar to finish shared planning…</p>
-
-            <div class="actions">
-              <button class="btn">Leave / continue independently</button>
-              <button class="btn primary" disabled title="Opens once Omar finishes shared planning">Review my selections</button>
-            </div>
-          </section>
-
-          <aside>
-            <section class="card">
-              <h2>Members (5)</h2>
-              <ul class="members">
-                <li><span class="avatar mentor">O</span><div class="grow"><b>Omar</b><br><span class="muted small">Mentor · editing proposal</span></div></li>
-                <li><span class="avatar">J</span><div class="grow"><b>You</b><br><span class="muted small">Following</span></div></li>
-                <li><span class="avatar">L</span><div class="grow"><b>Lina</b><br><span class="muted small">Following</span></div></li>
-                <li><span class="avatar">M</span><div class="grow"><b>Marcus</b><br><span class="muted small">Following</span></div></li>
-                <li><span class="avatar">W</span><div class="grow"><b>Wei</b><br><span class="muted small">Following</span></div></li>
-              </ul>
-            </section>
-          </aside>
-        </div>
+        <!-- the current step gets drawn in here by main.js -->
+        <div id="groupView"></div>
       </main>
     </div>
   </div>
+
+  <!-- leave session dialog (member) -->
+  <dialog class="modal" id="leaveDialog" aria-labelledby="leaveTitle">
+    <div class="modal-head">
+      <div>
+        <span class="label">Session PLAN27</span>
+        <h2 id="leaveTitle">Leave the group session?</h2>
+      </div>
+      <button class="close" data-close aria-label="Close">×</button>
+    </div>
+    <div class="modal-body">
+      <p class="small">Pick what happens to Omar's proposal. Your own cart is never changed without you choosing it.</p>
+      <div class="stack">
+        <button class="btn primary" id="leaveKeep">Keep Omar's proposal and continue on my own</button>
+        <button class="btn" id="leaveDrop">Leave without adopting it</button>
+        <button class="btn" data-close>Stay in the session</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- add course to proposal dialog (mentor) -->
+  <dialog class="modal" id="addDialog" aria-labelledby="addTitle">
+    <div class="modal-head">
+      <div>
+        <span class="label">Shared proposal · Winter 2027</span>
+        <h2 id="addTitle">Add a course</h2>
+      </div>
+      <button class="close" data-close aria-label="Close">×</button>
+    </div>
+    <div class="modal-body">
+      <label class="field">
+        <span>Course</span>
+        <select id="addCourse">
+          <option value="ANTH 100">ANTH 100 · Introduction to Anthropology</option>
+          <option value="CPSC 112">CPSC 112 · Computing Tools for Problem Solving</option>
+        </select>
+      </label>
+      <div class="two">
+        <label class="field"><span>Lecture</span><select id="addLec"></select></label>
+        <label class="field"><span id="addSubName">Tutorial</span><select id="addSub"></select></label>
+      </div>
+      <p class="note small" id="addWarn"></p>
+    </div>
+    <div class="modal-foot">
+      <button class="btn" data-close>Cancel</button>
+      <button class="btn primary" id="addGo">Add to proposal</button>
+    </div>
+  </dialog>
+
+  <!-- finish session dialog (mentor) -->
+  <dialog class="modal" id="finishDialog" aria-labelledby="finishTitle">
+    <div class="modal-head">
+      <div>
+        <span class="label">Session PLAN27</span>
+        <h2 id="finishTitle">Finish shared planning?</h2>
+      </div>
+      <button class="close" data-close aria-label="Close">×</button>
+    </div>
+    <div class="modal-body">
+      <p class="small">Everyone still in the session gets their own personal review. Nobody is enrolled until they confirm it themselves.</p>
+    </div>
+    <div class="modal-foot">
+      <button class="btn" data-close>Keep planning</button>
+      <button class="btn primary" id="finishGo">Finish &amp; go to my review</button>
+    </div>
+  </dialog>
+
+  <div id="toasts"></div>
 
   <button id="ask-ai">✦ Ask AI</button>
 

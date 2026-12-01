@@ -1,7 +1,3 @@
-// everything here is hard coded, it only fakes the interactions for the demo
-
-// ---------- shared ----------
-
 // any button with data-close closes the dialog it's in
 document.querySelectorAll('[data-close]').forEach((btn) => {
   btn.addEventListener('click', () => btn.closest('dialog').close());
@@ -958,3 +954,324 @@ if (travelDlg) {
 }
 
 if (document.getElementById('blockList')) drawSchedule();
+
+// ---------- group enrollment: create / join, proposal, leave, review, enroll ----------
+
+const groupView = document.getElementById('groupView');
+
+// step: start | member | mentor | review | done | left
+let step = 'start';
+let role = null; // 'member' (wei) or 'mentor' (omar)
+let proposal = [];
+let members = [];
+let omarDone = false;
+let reviewPick = {};
+let groupResults = null;
+let joinError = '';
+const timers = [];
+
+const OMAR_PROPOSAL = [
+  { code: 'ANTH 100', lec: 'L01', sub: 'T02' },
+  { code: 'CPSC 112', lec: 'L01', sub: 'B01' }
+];
+// what's already in your own cart, so the review can point out differences
+const MY_CART = { 'ANTH 100': 'L01 + T01' };
+
+const courseLine = (c) => `${c.lec} ${when(findSec(c.code, c.lec))} · ${c.sub} ${when(findSec(c.code, c.sub))}`;
+const later = (ms, fn) => timers.push(setTimeout(fn, ms));
+const stopTimers = () => { timers.forEach(clearTimeout); timers.length = 0; };
+
+function memberList() {
+  return `<section class="card">
+    <h2>Members (${members.length})</h2>
+    <ul class="members">${members.map((m) => `<li>
+      <span class="avatar ${m.mentor ? 'mentor' : ''}">${m.name[0]}</span>
+      <div class="grow"><b>${m.name}</b><br><span class="muted small">${m.status}</span></div>
+    </li>`).join('')}</ul>
+  </section>`;
+}
+
+function proposalList(editable) {
+  if (!proposal.length) return '<p class="muted small">No courses yet. Add the ones everyone should take together.</p>';
+  return `<ul class="enroll-list">${proposal.map((c) => {
+    const mine = MY_CART[c.code];
+    const lec = findSec(c.code, c.lec);
+    return `<li>
+      <div class="grow">
+        <b>${c.code}</b> <span class="muted">${SECTIONS[c.code].title}</span>
+        <div class="small">${courseLine(c)}</div>
+        <div class="tags"><span class="tag ok">Eligible</span>
+          ${lec.seats <= 5 ? `<span class="tag warn">${c.lec}: ${lec.seats} seats left</span>` : ''}
+          ${!editable && mine ? `<span class="tag">Already in your cart (${mine})</span>` : ''}</div>
+      </div>
+      ${editable ? `<button class="close" data-unpropose="${c.code}" aria-label="Remove ${c.code}">×</button>` : ''}
+    </li>`;
+  }).join('')}</ul>`;
+}
+
+function renderGroup() {
+  let html = '';
+
+  if (step === 'start') {
+    html = `<section class="card">
+      <h2>Start or join a session</h2>
+      <p class="muted small">A mentor creates a session and shares the code. Everyone else joins with it and follows the mentor's proposal.</p>
+      <div class="join-row">
+        <button class="btn primary" id="createBtn">Create session</button>
+        <span class="or">or</span>
+        <input type="text" id="joinCode" placeholder="Session code" aria-label="Session code" maxlength="8">
+        <button class="btn" id="joinBtn">Join session</button>
+      </div>
+      ${joinError ? `<p class="small bad-text">${joinError}</p>` : ''}
+    </section>`;
+  }
+
+  if (step === 'member') {
+    html = `<div class="group-layout">
+      <section class="card">
+        <div class="card-head">
+          <h2>Omar's shared proposal</h2>
+          <span class="small">Session <span class="code">PLAN27</span></span>
+        </div>
+        <div class="notice">You're following Omar's selection. <b>Personal carts stay separate</b> — nothing is added to your cart until you review and confirm.</div>
+        ${proposalList(false)}
+        <p class="small ${omarDone ? 'ok-text' : 'muted'}">${omarDone ? '✓ Omar finished shared planning. Your personal review is ready.' : 'Waiting for Omar to finish shared planning…'}</p>
+        <div class="actions">
+          <button class="btn" id="leaveBtn">Leave / continue independently</button>
+          <button class="btn primary" id="reviewBtn" ${omarDone ? '' : 'disabled'}>Review my selections</button>
+        </div>
+      </section>
+      <aside>${memberList()}</aside>
+    </div>`;
+  }
+
+  if (step === 'mentor') {
+    html = `<div class="group-layout">
+      <section class="card">
+        <div class="card-head">
+          <h2>Your shared proposal</h2>
+          <span class="small">Session <span class="code">PLAN27</span> <button class="btn small" id="copyBtn">Copy code</button></span>
+        </div>
+        <div class="notice">Members see this list as you build it. <b>Personal carts stay separate</b> — everyone confirms their own enrollment.</div>
+        ${proposalList(true)}
+        <div class="actions">
+          <button class="btn" id="addBtn">+ Add course</button>
+          <button class="btn primary" id="finishBtn" ${proposal.length ? '' : 'disabled'}>Finish group session</button>
+        </div>
+      </section>
+      <aside>${memberList()}</aside>
+    </div>`;
+  }
+
+  if (step === 'review') {
+    const picked = proposal.filter((c) => reviewPick[c.code]).length;
+    html = `<section class="card">
+      <div class="card-head">
+        <h2>Your personal review</h2>
+        <span class="muted small">From session PLAN27</span>
+      </div>
+      <p class="small">Choose which courses from the proposal you want. Only the ones you tick are enrolled, and only for you.</p>
+      <ul class="enroll-list">${proposal.map((c) => {
+        const mine = MY_CART[c.code];
+        const diff = mine && mine !== `${c.lec} + ${c.sub}`;
+        return `<li>
+          <input type="checkbox" data-review="${c.code}" ${reviewPick[c.code] ? 'checked' : ''} aria-label="Select ${c.code}">
+          <div class="grow">
+            <b>${c.code}</b> <span class="muted">${SECTIONS[c.code].title}</span>
+            <div class="small">${courseLine(c)}</div>
+            ${diff ? `<div class="small">Your cart has ${mine}. Enrolling uses the proposal's sections (${c.lec} + ${c.sub}).</div>` : ''}
+          </div>
+        </li>`;
+      }).join('')}</ul>
+      <div class="enroll-bar">
+        <button class="btn" id="noEnrollBtn">Leave without enrolling</button>
+        <span class="grow"></span>
+        <a class="btn" href="enroll.html">Edit my selections</a>
+        <button class="btn primary" id="groupEnrollBtn" ${picked ? '' : 'disabled'}>Enroll selected (${picked})</button>
+      </div>
+    </section>`;
+  }
+
+  if (step === 'done') {
+    html = `<section class="card" id="groupResults" tabindex="-1">
+      <div class="card-head"><h2>Enrollment results</h2><span class="muted small">Session PLAN27 has ended for you</span></div>
+      <ul class="enroll-list">${groupResults.map((r) => r.ok
+        ? `<li><span class="mark ok">✓</span><div class="grow"><b>${r.code}</b> — <b>Enrolled</b> in ${r.lec} and ${r.sub}</div></li>`
+        : `<li><span class="mark bad">✕</span><div class="grow"><b>${r.code}</b> — <b>Not enrolled.</b> ${r.lec} filled before submission. It's in your cart so you can pick another section.</div>
+            <a class="btn small" href="enroll.html">Go to Enroll</a></li>`).join('')}</ul>
+      <div class="actions"><button class="btn" id="restartBtn">Start or join another session</button></div>
+    </section>`;
+  }
+
+  if (step === 'left') {
+    html = `<section class="card">
+      <h2>You left session PLAN27</h2>
+      <p class="small">${role === 'kept'
+        ? 'Omar\'s proposal (ANTH 100 L01 + T02, CPSC 112 L01 + B01) was added to your cart. You can change sections and enroll on your own.'
+        : 'Your cart wasn\'t changed.'}</p>
+      <div class="actions">
+        <button class="btn" id="restartBtn">Start or join another session</button>
+        ${role === 'kept' ? '<a class="btn primary" href="enroll.html">Go to Enroll</a>' : ''}
+      </div>
+    </section>`;
+  }
+
+  groupView.innerHTML = html;
+  wireGroup();
+}
+
+function wireGroup() {
+  const on = (id, fn) => { const el = document.getElementById(id); if (el) el.addEventListener('click', fn); };
+
+  on('createBtn', () => {
+    role = 'mentor'; step = 'mentor'; proposal = [];
+    members = [{ name: 'Omar (you)', status: 'Mentor · editing proposal', mentor: true }];
+    // members join over a few seconds
+    [['Lina', 1500], ['Marcus', 3000], ['Wei', 4500]].forEach(([name, ms]) => later(ms, () => {
+      members.push({ name, status: 'Following' });
+      toast(`${name} joined the session.`);
+      if (step === 'mentor') renderGroup();
+    }));
+    renderGroup();
+  });
+
+  on('joinBtn', () => {
+    const code = document.getElementById('joinCode').value.trim().toUpperCase();
+    if (code !== 'PLAN27') {
+      joinError = code ? `No session found with code “${code}”. Check the code with your mentor.` : 'Enter the session code your mentor shared.';
+      renderGroup();
+      return;
+    }
+    joinError = ''; role = 'member'; step = 'member'; omarDone = false;
+    proposal = OMAR_PROPOSAL.map((c) => ({ ...c }));
+    members = [
+      { name: 'Omar', status: 'Mentor · editing proposal', mentor: true },
+      { name: 'Wei (you)', status: 'Following' },
+      { name: 'Lina', status: 'Following' },
+      { name: 'Marcus', status: 'Following' }
+    ];
+    // omar wraps up after a few seconds
+    later(5000, () => {
+      omarDone = true;
+      members[0].status = 'Mentor · finished planning';
+      toast('Omar finished shared planning. Your review is ready.');
+      if (step === 'member') renderGroup();
+    });
+    renderGroup();
+  });
+  const codeBox = document.getElementById('joinCode');
+  if (codeBox) codeBox.addEventListener('keydown', (e) => { if (e.key === 'Enter') document.getElementById('joinBtn').click(); });
+
+  on('copyBtn', () => {
+    try { navigator.clipboard.writeText('PLAN27'); } catch (e) { /* clipboard blocked, toast still shows */ }
+    toast('Session code PLAN27 copied.');
+  });
+  on('addBtn', openAdd);
+  on('finishBtn', () => document.getElementById('finishDialog').showModal());
+  on('leaveBtn', () => document.getElementById('leaveDialog').showModal());
+  on('reviewBtn', startReview);
+  on('noEnrollBtn', () => { stopTimers(); role = 'dropped'; step = 'left'; renderGroup(); toast('Left the session. Your cart wasn\'t changed.'); });
+  on('restartBtn', () => { stopTimers(); step = 'start'; role = null; renderGroup(); });
+  on('groupEnrollBtn', groupEnroll);
+
+  groupView.querySelectorAll('[data-unpropose]').forEach((b) => b.addEventListener('click', () => {
+    const before = proposal.map((c) => ({ ...c }));
+    proposal = proposal.filter((c) => c.code !== b.dataset.unpropose);
+    renderGroup();
+    toast(`${b.dataset.unpropose} removed from the proposal.`, () => { proposal = before; renderGroup(); });
+  }));
+  groupView.querySelectorAll('[data-review]').forEach((cb) => cb.addEventListener('change', () => {
+    reviewPick[cb.dataset.review] = cb.checked;
+    renderGroup();
+  }));
+}
+
+function startReview() {
+  stopTimers();
+  reviewPick = {};
+  proposal.forEach((c) => { reviewPick[c.code] = true; });
+  step = 'review';
+  renderGroup();
+}
+
+function groupEnroll() {
+  const btn = document.getElementById('groupEnrollBtn');
+  btn.disabled = true;
+  btn.textContent = 'Submitting…';
+  setTimeout(() => {
+    // same scripted outcome as the enroll page: cpsc 112 l01 fills first
+    groupResults = proposal.filter((c) => reviewPick[c.code]).map((c) => ({ ...c, ok: !(c.code === 'CPSC 112' && c.lec === 'L01') }));
+    step = 'done';
+    renderGroup();
+    const ok = groupResults.filter((r) => r.ok).length;
+    toast(`${ok} of ${groupResults.length} enrolled.`);
+    document.getElementById('groupResults').focus();
+  }, 1200);
+}
+
+// add course dialog (mentor)
+const addDlg = document.getElementById('addDialog');
+
+function fillAddSections() {
+  const code = document.getElementById('addCourse').value;
+  const opt = (s) => `<option value="${s.id}">${s.id} · ${when(s)}</option>`;
+  document.getElementById('addLec').innerHTML = SECTIONS[code].lec.map(opt).join('');
+  document.getElementById('addSub').innerHTML = SECTIONS[code].sub.map(opt).join('');
+  document.getElementById('addSubName').textContent = SECTIONS[code].subName;
+  checkAdd();
+}
+
+// peer eval fix: warn about conflicts with the rest of the proposal before adding
+function checkAdd() {
+  const code = document.getElementById('addCourse').value;
+  const picks = [findSec(code, document.getElementById('addLec').value), findSec(code, document.getElementById('addSub').value)];
+  let clash = null;
+  proposal.filter((c) => c.code !== code).forEach((c) => [c.lec, c.sub].forEach((id) => {
+    picks.forEach((p) => { if (!clash && overlaps(p, findSec(c.code, id))) clash = `${c.code} ${id}`; });
+  }));
+  const warn = document.getElementById('addWarn');
+  warn.style.display = clash ? '' : 'none';
+  warn.innerHTML = `<b>⚠ Schedule conflict:</b> this overlaps ${clash} in the proposal. Pick other sections, or add it and fix it later.`;
+  document.getElementById('addGo').textContent = proposal.some((c) => c.code === code) ? 'Update in proposal' : 'Add to proposal';
+}
+
+function openAdd() {
+  fillAddSections();
+  addDlg.showModal();
+}
+
+if (groupView) {
+  document.getElementById('addCourse').addEventListener('change', fillAddSections);
+  document.getElementById('addLec').addEventListener('change', checkAdd);
+  document.getElementById('addSub').addEventListener('change', checkAdd);
+  document.getElementById('addGo').addEventListener('click', () => {
+    const c = { code: document.getElementById('addCourse').value, lec: document.getElementById('addLec').value, sub: document.getElementById('addSub').value };
+    const i = proposal.findIndex((x) => x.code === c.code);
+    if (i >= 0) proposal[i] = c; else proposal.push(c);
+    addDlg.close();
+    renderGroup();
+    toast(`${c.code} ${c.lec} + ${c.sub} added. Members see it right away.`);
+  });
+
+  document.getElementById('finishGo').addEventListener('click', () => {
+    document.getElementById('finishDialog').close();
+    members.forEach((m) => { if (!m.mentor) m.status = 'Reviewing'; });
+    toast('Shared planning finished. Everyone gets their own review.');
+    startReview();
+  });
+
+  document.getElementById('leaveKeep').addEventListener('click', () => {
+    document.getElementById('leaveDialog').close();
+    stopTimers(); role = 'kept'; step = 'left';
+    renderGroup();
+    toast('Omar\'s proposal was added to your cart.');
+  });
+  document.getElementById('leaveDrop').addEventListener('click', () => {
+    document.getElementById('leaveDialog').close();
+    stopTimers(); role = 'dropped'; step = 'left';
+    renderGroup();
+    toast('Left the session. Your cart wasn\'t changed.');
+  });
+
+  renderGroup();
+}
