@@ -1275,3 +1275,126 @@ if (groupView) {
 
   renderGroup();
 }
+
+// ---------- command palette (search bar + ctrl/cmd k, every page) ----------
+
+const PAGE = location.pathname.split('/').pop() || 'index.html';
+
+// where each command goes. ?open= tells the next page which dialog to open
+const COMMANDS = [
+  { label: 'Plan a course', hint: 'Dashboard', go: 'index.html?open=plan' },
+  { label: 'Plan time away', hint: 'Internship or co-op', go: 'index.html?open=away' },
+  { label: 'Open schedule', hint: 'Week view, drafts, compare', go: 'schedule.html' },
+  { label: 'Add time block', hint: 'Work, gym, appointments', go: 'schedule.html?open=block' },
+  { label: 'Import calendar (.ics)', hint: 'Bring in personal events', go: 'schedule.html?open=import' },
+  { label: 'Compare with Maya\'s schedule', hint: 'Shared with you', go: 'schedule.html?open=maya' },
+  { label: 'Review & enroll', hint: 'Enrollment cart', go: 'enroll.html' },
+  { label: 'Group enrollment', hint: 'Create or join a session', go: 'group.html' },
+  { label: 'Ask AI about a course', hint: 'Times, seats, prerequisites, workload', ai: true }
+];
+
+document.body.insertAdjacentHTML('beforeend', `
+  <div class="palette-wrap" id="palette" hidden>
+    <div class="palette" role="dialog" aria-modal="true" aria-label="Search and commands">
+      <div class="palette-top">
+        <span class="palette-term">Winter 2027</span>
+        <input id="palInput" placeholder="Type a command, course code or question…" autocomplete="off"
+          role="combobox" aria-expanded="true" aria-controls="palList">
+        <kbd>Esc</kbd>
+      </div>
+      <ul id="palList" role="listbox"></ul>
+      <div class="palette-foot">↑ ↓ to move · Enter to choose · end with ? to ask AI</div>
+    </div>
+  </div>`);
+
+const pal = document.getElementById('palette');
+const palInput = document.getElementById('palInput');
+let palItems = [];
+let palIndex = 0;
+
+const looksLikeQuestion = (q) => q.endsWith('?') || /^(is|does|when|what|which|how|can|are)\b/i.test(q);
+
+function buildItems(q) {
+  const s = q.toLowerCase();
+  const items = [];
+  if (q && looksLikeQuestion(q)) items.push({ label: `Ask AI: “${q}”`, ask: q, group: 'Ask AI' });
+  COMMANDS.filter((c) => !s || c.label.toLowerCase().includes(s) || c.hint.toLowerCase().includes(s))
+    .forEach((c) => items.push({ ...c, group: 'Commands' }));
+  if (s.length >= 2) {
+    Object.keys(COURSES).filter((code) => code.toLowerCase().includes(s) || code.replace(' ', '').toLowerCase().includes(s.replace(' ', '')) || COURSES[code].title.toLowerCase().includes(s))
+      .forEach((code) => items.push({ label: code, hint: COURSES[code].title, go: `index.html?plan=${encodeURIComponent(code)}`, group: 'Courses' }));
+    if (!items.some((i) => i.ask)) items.push({ label: `Ask AI: “${q}”`, ask: q, group: 'Ask AI' });
+  }
+  return items;
+}
+
+function renderPalette() {
+  palItems = buildItems(palInput.value.trim());
+  palIndex = Math.min(palIndex, Math.max(0, palItems.length - 1));
+  let lastGroup = '';
+  document.getElementById('palList').innerHTML = palItems.map((it, i) => {
+    const head = it.group !== lastGroup ? `<li class="pal-group" role="presentation">${it.group}</li>` : '';
+    lastGroup = it.group;
+    return `${head}<li role="option" id="pal-${i}" data-i="${i}" class="${i === palIndex ? 'on' : ''}" aria-selected="${i === palIndex}">
+      <span>${it.label}</span>${it.hint ? `<small>${it.hint}</small>` : ''}</li>`;
+  }).join('') || '<li class="muted small pal-empty">Nothing matches. Try a course code, or end with ? to ask AI.</li>';
+  palInput.setAttribute('aria-activedescendant', `pal-${palIndex}`);
+  document.querySelectorAll('#palList [data-i]').forEach((li) => li.addEventListener('mousedown', (e) => {
+    e.preventDefault();
+    choose(palItems[Number(li.dataset.i)]);
+  }));
+}
+
+function openPalette() {
+  pal.hidden = false;
+  palInput.value = '';
+  palIndex = 0;
+  renderPalette();
+  setTimeout(() => palInput.focus(), 10);
+}
+function closePalette() { pal.hidden = true; }
+
+function choose(it) {
+  if (!it) return;
+  closePalette();
+  if (it.ask) { setDrawer(true); ask(it.ask); return; }
+  if (it.ai) { setDrawer(true); return; }
+  const [file, query] = it.go.split('?');
+  // already on that page: just open the dialog here instead of reloading
+  if (file === PAGE) { if (query) handleOpen(new URLSearchParams(query)); return; }
+  location.href = it.go;
+}
+
+palInput.addEventListener('input', () => { palIndex = 0; renderPalette(); });
+palInput.addEventListener('keydown', (e) => {
+  if (e.key === 'ArrowDown') { palIndex = Math.min(palItems.length - 1, palIndex + 1); renderPalette(); e.preventDefault(); }
+  else if (e.key === 'ArrowUp') { palIndex = Math.max(0, palIndex - 1); renderPalette(); e.preventDefault(); }
+  else if (e.key === 'Enter') { choose(palItems[palIndex]); e.preventDefault(); }
+  else if (e.key === 'Escape') { closePalette(); e.stopPropagation(); }
+});
+pal.addEventListener('mousedown', (e) => { if (e.target === pal) closePalette(); });
+
+// the search bar opens the palette instead of being typed in
+const omni = document.querySelector('.omnibar');
+if (omni) {
+  omni.readOnly = true;
+  omni.placeholder = 'Ask AI, Search, or Explore   (Ctrl K)';
+  omni.addEventListener('click', openPalette);
+  omni.addEventListener('focus', () => { omni.blur(); openPalette(); });
+}
+document.addEventListener('keydown', (e) => {
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); pal.hidden ? openPalette() : closePalette(); }
+});
+
+// open a dialog when a command sent us here, e.g. schedule.html?open=block
+function handleOpen(params) {
+  const open = params.get('open'); const plan = params.get('plan');
+  const click = (id) => { const el = document.getElementById(id); if (el) el.click(); };
+  if (plan && typeof openPlan === 'function' && document.getElementById('planDialog')) openPlan(plan);
+  if (open === 'plan') document.querySelector('[data-plan]')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  if (open === 'away') click('awayBtn');
+  if (open === 'block') click('addBlockBtn');
+  if (open === 'import') click('importBtn');
+  if (open === 'maya' && !comparing) click('mayaBtn');
+}
+handleOpen(new URLSearchParams(location.search));
