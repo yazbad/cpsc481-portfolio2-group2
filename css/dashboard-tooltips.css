@@ -1,0 +1,74 @@
+/* Dashboard metric key */
+.degree-plan-key {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 22px;
+    margin: 0 0 14px;
+    color: var(--muted);
+    font-size: .82rem;
+}
+
+.metric-key-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.metric-help {
+    position: relative;
+    display: inline-flex;
+}
+
+.metric-help-button {
+    display: inline-grid;
+    place-items: center;
+    width: 17px;
+    height: 17px;
+    padding: 0;
+    border: 1px solid #aeb3bb;
+    border-radius: 50%;
+    background: #fff;
+    color: #4a4f57;
+    font: inherit;
+    font-size: .7rem;
+    font-weight: 700;
+    line-height: 1;
+    cursor: help;
+}
+
+.metric-help-button:hover,
+.metric-help-button:focus-visible {
+    border-color: var(--red);
+    color: var(--red-dark);
+    outline: 2px solid var(--gold-light);
+    outline-offset: 2px;
+}
+
+.metric-tooltip {
+    position: absolute;
+    z-index: 20;
+    left: 50%;
+    bottom: calc(100% + 9px);
+    width: min(260px, calc(100vw - 48px));
+    padding: 9px 11px;
+    border: 1px solid var(--line);
+    border-radius: 7px;
+    background: var(--ink);
+    color: #fff;
+    font-size: .78rem;
+    font-weight: 400;
+    line-height: 1.4;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.16);
+    transform: translateX(-50%);
+    visibility: hidden;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity .15s ease;
+}
+
+.metric-help:hover .metric-tooltip,
+.metric-help:focus-within .metric-tooltip {
+    visibility: visible;
+    opacity: 1;
+}
