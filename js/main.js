@@ -1398,3 +1398,24 @@ function handleOpen(params) {
   if (open === 'maya' && !comparing) click('mayaBtn');
 }
 handleOpen(new URLSearchParams(location.search));
+
+// buttons that open the palette already showing the course list
+function openPaletteWith(text) {
+  openPalette();
+  palInput.value = text;
+  renderPalette();
+}
+['planAnotherBtn', 'addCourseBtn'].forEach((id) => {
+  const b = document.getElementById(id);
+  if (b) b.addEventListener('click', () => openPaletteWith('cpsc'));
+});
+
+// term picker, only winter 2027 is open for registration
+document.querySelectorAll('.term-pick').forEach((sel) => {
+  sel.addEventListener('change', () => {
+    if (sel.value === 'Fall 2026') {
+      toast('Fall 2026 is already in progress, so registration is closed. Showing Winter 2027.');
+      sel.value = 'Winter 2027';
+    }
+  });
+});
