@@ -463,6 +463,7 @@ function renderEnroll() {
 
   // cart
   document.getElementById('cartCount').textContent = `(${cart.length})`;
+  document.querySelectorAll('.cart-title').forEach((a) => { a.textContent = `Cart · Winter 2027 (${cart.length})`; });
   document.getElementById('cartList').innerHTML = cart.length ? cart.map((c) => {
     const lec = findSec(c.code, c.lec); const sub = findSec(c.code, c.sub);
     const clash = clashFor(c.code, lec) || clashFor(c.code, sub);
