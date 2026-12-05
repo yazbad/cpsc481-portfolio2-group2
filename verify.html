@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title> Two-Factor Verification | UCalgary Course Planner</title>
+    <link rel="stylesheet" href="css/styles.css">
+    <link rel="stylesheet" href="css/auth.css">
+</head>
+<body class="auth-page">
+
+    <main class="auth-container">
+        <section class="auth-card">
+            <h1>UCalgary Course Planner</h1>
+            <h2>Two-Factor Verification</h2>
+
+            <p>
+                A verification code has been sent to your
+                UCalgary email address.
+            </p>
+
+            <form id="verificationForm">
+                <div class="auth-field">
+                    <label for="verificationCode">Verification Code</label>
+                    <input
+                        type="text"
+                        id="verificationCode"
+                        placeholder="Enter 6-digit code"
+                        maxlength="6"
+                        pattern="[0-9]{6}"
+                        inputmode="numeric"
+                        required
+                    >
+                </div>
+
+                <p id="verificationError" class="auth-error"></p>
+
+                <button type="submit" class="auth-button">
+                    Verify
+                </button>
+            </form>
+
+            <p class="auth-demo">
+                Demo verification code: 123456
+            </p>
+        </section>  
+    </main>
+
+    <script src="js/auth.js"></script>
+</body>
+</html>
