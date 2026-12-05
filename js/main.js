@@ -96,7 +96,11 @@ function ask(q) {
       '<div class="src">Answer from Winter 2027 published sections. Check the sections before you enroll.</div>' +
       (code ? `<button class="btn small view-secs">View ${code.replace(/([A-Z]{4})(\d)/, '$1 $2')} sections</button>` : '');
     const v = bot.querySelector('.view-secs');
-    if (v) v.addEventListener('click', () => toast('Section picker coming soon'));
+    if (v) {
+      const pretty = code.replace(/([A-Z]{4})\s?(\d)/, '$1 $2');
+      if (SECTIONS[pretty]) v.addEventListener('click', () => goToSections(pretty));
+      else v.remove();
+    }
     aiBody.scrollTop = aiBody.scrollHeight;
   }, 700);
 }
@@ -261,7 +265,11 @@ function updatePreview() {
   const place = document.getElementById('planPlace');
   place.disabled = now === term || now === 'F26';
   place.textContent = now && now !== term ? 'Move in plan' : 'Place in plan';
-  document.getElementById('planSections').textContent = `Select sections for ${TERMS[term]}`;
+  // sections are only published for winter 2027
+  const secBtn = document.getElementById('planSections');
+  secBtn.hidden = !SECTIONS[current] && term === 'W27';
+  secBtn.disabled = term !== 'W27';
+  secBtn.textContent = term === 'W27' ? `Select sections for ${TERMS[term]}` : `${TERMS[term]} sections aren't out yet`;
 }
 
 // ---------- dashboard: plan time away ----------
@@ -352,7 +360,7 @@ if (dlg) {
 
   document.getElementById('planSections').addEventListener('click', () => {
     dlg.close();
-    toast('Section picker coming soon');
+    goToSections(current);
   });
 
   document.querySelectorAll('[data-plan]').forEach((b) => b.addEventListener('click', () => openPlan(b.dataset.plan)));
@@ -363,8 +371,20 @@ if (dlg) {
 
 // ---------- enroll: submit, results, choose an alternative, retry ----------
 
-// sample sections for the two courses in the cart
+// sample winter 2027 sections
 const SECTIONS = {
+  'CPSC 441': {
+    title: 'Computer Networks',
+    subName: 'Tutorial',
+    lec: [
+      { id: 'L01', days: 'TR', start: '11:00', end: '12:15', seats: 4 },
+      { id: 'L02', days: 'MWF', start: '14:00', end: '14:50', seats: 28 }
+    ],
+    sub: [
+      { id: 'T01', days: 'W', start: '16:00', end: '16:50', seats: 10 },
+      { id: 'T02', days: 'R', start: '16:00', end: '16:50', seats: 8 }
+    ]
+  },
   'ANTH 100': {
     title: 'Introduction to Anthropology',
     subName: 'Tutorial',
@@ -527,9 +547,19 @@ function submitEnroll() {
 const secDlg = document.getElementById('secDialog');
 let secCode = null; let secPick = {}; let secAlt = false;
 
+// open the section picker on the enroll page, or go there first
+function goToSections(code) {
+  if (secDlg) openSections(code);
+  else location.href = `enroll.html?sections=${encodeURIComponent(code)}`;
+}
+
 function openSections(code, alt) {
   secCode = code; secAlt = alt;
-  const c = cart.find((x) => x.code === code);
+  // a course not in the cart yet starts on the first open sections that don't clash
+  const c = cart.find((x) => x.code === code) || {
+    lec: (SECTIONS[code].lec.find((s) => s.seats > 0 && !clashFor(code, s)) || SECTIONS[code].lec[0]).id,
+    sub: (SECTIONS[code].sub.find((s) => s.seats > 0 && !clashFor(code, s)) || SECTIONS[code].sub[0]).id
+  };
   secPick = { lec: c.lec, sub: c.sub };
   // move off a full lecture straight away
   if (findSec(code, secPick.lec).seats <= 0) secPick.lec = SECTIONS[code].lec.find((s) => s.seats > 0).id;
@@ -569,6 +599,8 @@ function renderSections() {
 
 if (secDlg) {
   document.getElementById('secSave').addEventListener('click', () => {
+    const isNew = !cart.some((x) => x.code === secCode);
+    if (isNew) cart.push({ code: secCode });
     const c = cart.find((x) => x.code === secCode);
     c.lec = secPick.lec; c.sub = secPick.sub; c.checked = true;
     if (secAlt && results) {
@@ -577,7 +609,8 @@ if (secDlg) {
     }
     secDlg.close();
     renderEnroll();
-    toast(secAlt ? `${secCode} now uses ${c.lec}. Only this course will be retried.` : `${secCode} sections updated.`);
+    toast(secAlt ? `${secCode} now uses ${c.lec}. Only this course will be retried.`
+      : isNew ? `${secCode} added to your cart with ${c.lec} + ${c.sub}.` : `${secCode} sections updated.`);
   });
 
   document.getElementById('enrollBtn').addEventListener('click', submitEnroll);
@@ -1396,6 +1429,8 @@ function handleOpen(params) {
   if (open === 'block') click('addBlockBtn');
   if (open === 'import') click('importBtn');
   if (open === 'maya' && !comparing) click('mayaBtn');
+  const secs = params.get('sections');
+  if (secs && secDlg && SECTIONS[secs]) openSections(secs);
 }
 handleOpen(new URLSearchParams(location.search));
 
