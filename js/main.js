@@ -220,9 +220,12 @@ function removeCourse(code) {
 // fill and open the planning dialog for a course
 const dlg = document.getElementById('planDialog');
 let current = null;
+let planReturnQuery = '';
 
-function openPlan(code) {
+function openPlan(code, returnQuery) {
   current = code;
+  planReturnQuery = returnQuery || '';
+  document.getElementById('planBack').hidden = !planReturnQuery;
   const c = COURSES[code];
   const now = termOf(code);
   document.getElementById('planTitle').textContent = `${code} · ${c.title}`;
@@ -348,6 +351,13 @@ if (awayDlg) {
 
 if (dlg) {
   document.getElementById('planTerm').addEventListener('change', updatePreview);
+
+  document.getElementById('planBack').addEventListener('click', () => {
+    const query = planReturnQuery;
+    planReturnQuery = '';
+    dlg.close();
+    openPaletteWith(query);
+  });
 
   document.getElementById('planPlace').addEventListener('click', () => {
     const code = current;
@@ -1503,12 +1513,21 @@ function closePalette() { pal.hidden = true; }
 
 function choose(it) {
   if (!it) return;
+  const paletteQuery = palInput.value.trim();
   closePalette();
   if (it.ask) { setDrawer(true); ask(it.ask); return; }
   if (it.ai) { setDrawer(true); return; }
   const [file, query] = it.go.split('?');
   // already on that page: just open the dialog here instead of reloading
-  if (file === PAGE) { if (query) handleOpen(new URLSearchParams(query)); return; }
+  if (file === PAGE) {
+    if (query) {
+      const params = new URLSearchParams(query);
+      const plan = params.get('plan');
+      if (plan && dlg) { openPlan(plan, paletteQuery); return; }
+      handleOpen(params);
+    }
+    return;
+  }
   location.href = it.go;
 }
 

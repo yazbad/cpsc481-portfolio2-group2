@@ -559,6 +559,10 @@ dialog.modal::backdrop { background: rgba(20, 22, 26, .45); }
   align-items: flex-start;
   padding: 16px 18px 6px;
 }
+.plan-dialog-head { flex-direction: column; gap: 4px; }
+.plan-dialog-controls { display: flex; justify-content: space-between; align-items: center; width: 100%; }
+.plan-dialog-title h2 { margin: 2px 0 0; }
+.plan-back-arrow { font-size: 1.1rem; padding: 4px 6px; }
 .modal-head h2 { margin: 2px 0 0; }
 .modal-body { padding: 4px 18px 14px; }
 .modal-foot {

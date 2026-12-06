@@ -183,12 +183,15 @@
 
   <!-- course planning dialog -->
   <dialog class="modal" id="planDialog" aria-labelledby="planTitle">
-    <div class="modal-head">
-      <div>
+    <div class="modal-head plan-dialog-head">
+      <div class="plan-dialog-controls">
+        <button type="button" class="close plan-back-arrow" id="planBack" aria-label="Back to course list" title="Back to course list" hidden>←</button>
+        <button class="close" data-close aria-label="Close">×</button>
+      </div>
+      <div class="plan-dialog-title">
         <span class="label">Course planning</span>
         <h2 id="planTitle"></h2>
       </div>
-      <button class="close" data-close aria-label="Close">×</button>
     </div>
     <div class="modal-body">
       <div class="chips">
