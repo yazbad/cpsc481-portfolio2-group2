@@ -85,6 +85,7 @@ nav a.on {
 /* top bar */
 .topbar {
   display: flex;
+  align-items: center;
   gap: 12px;
   /* same width and centring as the page content */
   padding: 14px max(28px, calc((100% - 1500px) / 2 + 28px));
@@ -95,7 +96,6 @@ nav a.on {
 .omnibar {
   flex: 1;
   max-width: 640px;
-  margin-right: auto;
   background: #fff;
   border: 1px solid var(--line);
   border-radius: 999px;
@@ -104,10 +104,40 @@ nav a.on {
 }
 .omnibar:focus { outline: 2px solid var(--gold); border-color: var(--gold); }
 
+.topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-left: auto;
+}
+
+.topbar-help {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 40px;
+  color: var(--muted);
+  font-size: inherit;
+  font-weight: 400;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.topbar-help svg {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.topbar-help:hover,
+.topbar-help:focus-visible { color: var(--red-dark); text-decoration: underline; }
+
 .term-pick {
   font: inherit;
   font-weight: 600;
-  padding: 9px 12px;
+  padding: 8px 10px;
   border-radius: 999px;
   border: 1px solid var(--red);
   color: var(--red-dark);
@@ -903,6 +933,9 @@ body { overflow-x: hidden; }
   .page-head { align-items: flex-start; }
 }
 @media (max-width: 600px) {
+  .topbar { flex-wrap: wrap; }
+  .omnibar { flex: 1 1 100%; max-width: none; }
+  .topbar-actions { margin-left: auto; }
   h1 { font-size: 1.35rem; }
   .two { grid-template-columns: 1fr; }
   .sec-row { grid-template-columns: 22px 40px 1fr; }
