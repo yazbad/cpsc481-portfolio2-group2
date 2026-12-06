@@ -36,7 +36,7 @@ cd cpsc481-portfolio2-group2
 
 1. Open the cloned project folder in Visual Studio Code.
 2. Install the **Live Server** extension.
-3. Right-click `login.html`.
+3. Right-click `index.html`.
 4. Select **Open with Live Server**.
 
 ## Option B: Download and Open the Interface
