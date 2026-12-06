@@ -1,18 +1,15 @@
 # CPSC 481 Group 2 – Course Registration
 
-
-
 Group 2, Tutorial T01: Aly Farouz, Hashir Naeem, Matthew Liu, Suprova Hoque, Yazeed Badr
 
 ## Live Demo
 
-Live site:
-
-https://yazbad.github.io/cpsc481-portfolio2-group2/
+Live site: https://yazbad.github.io/cpsc481-portfolio2-group2/
 
 Use the demo account details in [Sign-in instructions](#sign-in-instructions).
 
 If the live site isn't working, follow the steps below to run the project locally.
+
 
 ## Option A: Clone and Run the Project Locally
 

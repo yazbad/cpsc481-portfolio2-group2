@@ -62,6 +62,17 @@
     </div>
   </dialog>
 
+  <!-- confirm leaving without enrolling -->
+  <dialog class="modal" id="noEnrollDialog" aria-labelledby="noEnrollTitle">
+    <div class="modal-body">
+      <p class="small">Are you sure you want to leave this group session? Your current session will be cleared.</p>
+    </div>
+    <div class="modal-foot">
+      <button class="btn" data-close>Cancel</button>
+      <button class="btn danger" id="confirmNoEnrollBtn">Leave session</button>
+    </div>
+  </dialog>
+
   <!-- add course to proposal dialog (mentor) -->
   <dialog class="modal" id="addDialog" aria-labelledby="addTitle">
     <div class="modal-head">

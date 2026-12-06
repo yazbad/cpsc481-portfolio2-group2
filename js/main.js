@@ -1204,7 +1204,7 @@ function wireGroup() {
   on('finishBtn', () => document.getElementById('finishDialog').showModal());
   on('leaveBtn', () => document.getElementById('leaveDialog').showModal());
   on('reviewBtn', startReview);
-  on('noEnrollBtn', () => { stopTimers(); role = 'dropped'; step = 'left'; renderGroup(); toast('Left the session. Your cart wasn\'t changed.'); });
+  on('noEnrollBtn', () => document.getElementById('noEnrollDialog').showModal());
   on('restartBtn', () => { stopTimers(); step = 'start'; role = null; renderGroup(); });
   on('groupEnrollBtn', groupEnroll);
 
@@ -1302,6 +1302,12 @@ if (groupView) {
   });
   document.getElementById('leaveDrop').addEventListener('click', () => {
     document.getElementById('leaveDialog').close();
+    stopTimers(); role = 'dropped'; step = 'left';
+    renderGroup();
+    toast('Left the session. Your cart wasn\'t changed.');
+  });
+  document.getElementById('confirmNoEnrollBtn').addEventListener('click', () => {
+    document.getElementById('noEnrollDialog').close();
     stopTimers(); role = 'dropped'; step = 'left';
     renderGroup();
     toast('Left the session. Your cart wasn\'t changed.');
