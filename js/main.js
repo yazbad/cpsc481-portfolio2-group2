@@ -220,9 +220,12 @@ function removeCourse(code) {
 // fill and open the planning dialog for a course
 const dlg = document.getElementById('planDialog');
 let current = null;
+let planReturnQuery = '';
 
-function openPlan(code) {
+function openPlan(code, returnQuery) {
   current = code;
+  planReturnQuery = returnQuery || '';
+  document.getElementById('planBack').hidden = !planReturnQuery;
   const c = COURSES[code];
   const now = termOf(code);
   document.getElementById('planTitle').textContent = `${code} · ${c.title}`;
@@ -348,6 +351,13 @@ if (awayDlg) {
 
 if (dlg) {
   document.getElementById('planTerm').addEventListener('change', updatePreview);
+
+  document.getElementById('planBack').addEventListener('click', () => {
+    const query = planReturnQuery;
+    planReturnQuery = '';
+    dlg.close();
+    openPaletteWith(query);
+  });
 
   document.getElementById('planPlace').addEventListener('click', () => {
     const code = current;
@@ -1000,6 +1010,8 @@ let proposal = [];
 let members = [];
 let omarDone = false;
 let reviewPick = {};
+let reviewSections = {};
+let reviewEditDraft = {};
 let groupResults = null;
 let joinError = '';
 const timers = [];
@@ -1084,7 +1096,17 @@ function renderGroup() {
       <section class="card">
         <div class="card-head">
           <h2>Your shared proposal</h2>
-          <span class="small">Session <span class="code">PLAN27</span> <button class="btn small" id="copyBtn">Copy code</button></span>
+          <span class="small">Session <span class="code">PLAN27</span>
+            <span class="copy-code-wrap">
+              <button type="button" class="copy-code-btn" id="copyBtn" aria-label="Copy session code PLAN27" aria-describedby="copyCodeTooltip">
+                <svg aria-hidden="true" viewBox="0 0 16 16" focusable="false">
+                  <rect x="5" y="5" width="9" height="10" rx="1"></rect>
+                  <path d="M11 3V2a1 1 0 0 0-1-1H2a1 1 0 0 0-1 1v9a1 1 0 0 0 1 1h1"></path>
+                </svg>
+              </button>
+              <span class="copy-code-tooltip" id="copyCodeTooltip" role="tooltip">Copy session code</span>
+            </span>
+          </span>
         </div>
         <div class="notice">Members see this list as you build it. <b>Personal carts stay separate</b> — everyone confirms their own enrollment.</div>
         ${proposalList(true)}
@@ -1106,21 +1128,22 @@ function renderGroup() {
       </div>
       <p class="small">Choose which courses from the proposal you want. Only the ones you tick are enrolled, and only for you.</p>
       <ul class="enroll-list">${proposal.map((c) => {
+        const sections = reviewSections[c.code] || c;
         const mine = MY_CART[c.code];
-        const diff = mine && mine !== `${c.lec} + ${c.sub}`;
+        const diff = mine && mine !== `${sections.lec} + ${sections.sub}`;
         return `<li>
           <input type="checkbox" data-review="${c.code}" ${reviewPick[c.code] ? 'checked' : ''} aria-label="Select ${c.code}">
           <div class="grow">
             <b>${c.code}</b> <span class="muted">${SECTIONS[c.code].title}</span>
-            <div class="small">${courseLine(c)}</div>
-            ${diff ? `<div class="small">Your cart has ${mine}. Enrolling uses the proposal's sections (${c.lec} + ${c.sub}).</div>` : ''}
+            <div class="small">${sections.lec} ${when(findSec(c.code, sections.lec))} · ${sections.sub} ${when(findSec(c.code, sections.sub))}</div>
+            ${diff ? `<div class="small">Your cart has ${mine}. Enrolling uses your selected sections (${sections.lec} + ${sections.sub}).</div>` : ''}
           </div>
         </li>`;
       }).join('')}</ul>
       <div class="enroll-bar">
         <button class="btn" id="noEnrollBtn">Leave without enrolling</button>
         <span class="grow"></span>
-        <a class="btn" href="enroll.html">Edit my selections</a>
+        <button class="btn" id="editSelectionsBtn">Edit my selections</button>
         <button class="btn primary" id="groupEnrollBtn" ${picked ? '' : 'disabled'}>Enroll selected (${picked})</button>
       </div>
     </section>`;
@@ -1197,14 +1220,21 @@ function wireGroup() {
   if (codeBox) codeBox.addEventListener('keydown', (e) => { if (e.key === 'Enter') document.getElementById('joinBtn').click(); });
 
   on('copyBtn', () => {
-    try { navigator.clipboard.writeText('PLAN27'); } catch (e) { /* clipboard blocked, toast still shows */ }
-    toast('Session code PLAN27 copied.');
+    if (!navigator.clipboard || !navigator.clipboard.writeText) {
+      toast('Clipboard unavailable. Copy PLAN27 manually.');
+      return;
+    }
+    Promise.resolve()
+      .then(() => navigator.clipboard.writeText('PLAN27'))
+      .then(() => toast('Session code PLAN27 copied.'))
+      .catch(() => toast('Could not copy the code. Copy PLAN27 manually.'));
   });
   on('addBtn', openAdd);
   on('finishBtn', () => document.getElementById('finishDialog').showModal());
   on('leaveBtn', () => document.getElementById('leaveDialog').showModal());
   on('reviewBtn', startReview);
-  on('noEnrollBtn', () => { stopTimers(); role = 'dropped'; step = 'left'; renderGroup(); toast('Left the session. Your cart wasn\'t changed.'); });
+  on('noEnrollBtn', () => document.getElementById('noEnrollDialog').showModal());
+  on('editSelectionsBtn', openReviewEdit);
   on('restartBtn', () => { stopTimers(); step = 'start'; role = null; renderGroup(); });
   on('groupEnrollBtn', groupEnroll);
 
@@ -1223,9 +1253,79 @@ function wireGroup() {
 function startReview() {
   stopTimers();
   reviewPick = {};
-  proposal.forEach((c) => { reviewPick[c.code] = true; });
+  reviewSections = {};
+  proposal.forEach((c) => {
+    reviewPick[c.code] = true;
+    reviewSections[c.code] = { lec: c.lec, sub: c.sub };
+  });
   step = 'review';
   renderGroup();
+}
+
+function openReviewEdit() {
+  const courseSelect = document.getElementById('reviewEditCourse');
+  reviewEditDraft = {};
+  proposal.forEach((c) => {
+    reviewEditDraft[c.code] = { ...(reviewSections[c.code] || c) };
+  });
+  courseSelect.innerHTML = proposal.map((c) => `<option value="${c.code}">${c.code} · ${SECTIONS[c.code].title}</option>`).join('');
+  courseSelect.value = proposal[0].code;
+  renderReviewEditOptions();
+  document.getElementById('reviewEditDialog').showModal();
+}
+
+function renderReviewEditOptions() {
+  const code = document.getElementById('reviewEditCourse').value;
+  const current = reviewEditDraft[code];
+  const fillOptions = (sections, selectedId) => {
+    const currentSection = sections.find((section) => section.id === selectedId && section.seats > 0);
+    const firstAvailable = sections.find((section) => section.seats > 0);
+    return {
+      html: sections.map((section) => `<option value="${section.id}" ${section.seats <= 0 ? 'disabled' : ''}>${section.id} · ${when(section)} (${section.seats > 0 ? `${section.seats} seats open` : 'Full'})</option>`).join(''),
+      value: currentSection ? currentSection.id : firstAvailable ? firstAvailable.id : sections[0].id
+    };
+  };
+  const lecOptions = fillOptions(SECTIONS[code].lec, current.lec);
+  const subOptions = fillOptions(SECTIONS[code].sub, current.sub);
+  const lecSelect = document.getElementById('reviewEditLec');
+  const subSelect = document.getElementById('reviewEditSub');
+  lecSelect.innerHTML = lecOptions.html;
+  subSelect.innerHTML = subOptions.html;
+  lecSelect.value = lecOptions.value;
+  subSelect.value = subOptions.value;
+  document.getElementById('reviewEditSubName').textContent = SECTIONS[code].subName;
+  updateReviewEditWarning();
+}
+
+function updateReviewEditWarning() {
+  const code = document.getElementById('reviewEditCourse').value;
+  const selected = [document.getElementById('reviewEditLec').value, document.getElementById('reviewEditSub').value];
+  reviewEditDraft[code] = { lec: selected[0], sub: selected[1] };
+  const groupCodes = new Set(proposal.map((course) => course.code));
+  const otherCourses = [
+    ...cart.filter((course) => course.code !== code && !groupCodes.has(course.code)),
+    ...proposal.filter((course) => course.code !== code)
+  ];
+  let conflict = null;
+
+  for (const sectionId of selected) {
+    const section = findSec(code, sectionId);
+    for (const course of otherCourses) {
+      const current = reviewEditDraft[course.code] || reviewSections[course.code] || course;
+      for (const otherId of [current.lec, current.sub]) {
+        if (overlaps(section, findSec(course.code, otherId))) {
+          conflict = `${course.code} ${otherId}`;
+          break;
+        }
+      }
+      if (conflict) break;
+    }
+    if (conflict) break;
+  }
+
+  const warning = document.getElementById('reviewEditWarn');
+  warning.hidden = !conflict;
+  warning.textContent = conflict ? `Schedule conflict: your selection overlaps ${conflict}. You can still save it and change it later.` : '';
 }
 
 function groupEnroll() {
@@ -1234,7 +1334,10 @@ function groupEnroll() {
   btn.textContent = 'Submitting…';
   setTimeout(() => {
     // same scripted outcome as the enroll page: cpsc 112 l01 fills first
-    groupResults = proposal.filter((c) => reviewPick[c.code]).map((c) => ({ ...c, ok: !(c.code === 'CPSC 112' && c.lec === 'L01') }));
+    groupResults = proposal.filter((c) => reviewPick[c.code]).map((c) => {
+      const sections = reviewSections[c.code] || c;
+      return { ...c, ...sections, ok: !(c.code === 'CPSC 112' && sections.lec === 'L01') };
+    });
     step = 'done';
     renderGroup();
     const ok = groupResults.filter((r) => r.ok).length;
@@ -1275,6 +1378,20 @@ function openAdd() {
 }
 
 if (groupView) {
+  document.getElementById('reviewEditCourse').addEventListener('change', renderReviewEditOptions);
+  ['reviewEditLec', 'reviewEditSub'].forEach((id) => {
+    document.getElementById(id).addEventListener('change', updateReviewEditWarning);
+  });
+  document.getElementById('saveReviewSelections').addEventListener('click', () => {
+    reviewSections = {};
+    Object.keys(reviewEditDraft).forEach((courseCode) => {
+      reviewSections[courseCode] = { ...reviewEditDraft[courseCode] };
+    });
+    document.getElementById('reviewEditDialog').close();
+    renderGroup();
+    toast('Your selections were updated.');
+  });
+
   document.getElementById('addCourse').addEventListener('change', fillAddSections);
   document.getElementById('addLec').addEventListener('change', checkAdd);
   document.getElementById('addSub').addEventListener('change', checkAdd);
@@ -1302,6 +1419,12 @@ if (groupView) {
   });
   document.getElementById('leaveDrop').addEventListener('click', () => {
     document.getElementById('leaveDialog').close();
+    stopTimers(); role = 'dropped'; step = 'left';
+    renderGroup();
+    toast('Left the session. Your cart wasn\'t changed.');
+  });
+  document.getElementById('confirmNoEnrollBtn').addEventListener('click', () => {
+    document.getElementById('noEnrollDialog').close();
     stopTimers(); role = 'dropped'; step = 'left';
     renderGroup();
     toast('Left the session. Your cart wasn\'t changed.');
@@ -1390,12 +1513,21 @@ function closePalette() { pal.hidden = true; }
 
 function choose(it) {
   if (!it) return;
+  const paletteQuery = palInput.value.trim();
   closePalette();
   if (it.ask) { setDrawer(true); ask(it.ask); return; }
   if (it.ai) { setDrawer(true); return; }
   const [file, query] = it.go.split('?');
   // already on that page: just open the dialog here instead of reloading
-  if (file === PAGE) { if (query) handleOpen(new URLSearchParams(query)); return; }
+  if (file === PAGE) {
+    if (query) {
+      const params = new URLSearchParams(query);
+      const plan = params.get('plan');
+      if (plan && dlg) { openPlan(plan, paletteQuery); return; }
+      handleOpen(params);
+    }
+    return;
+  }
   location.href = it.go;
 }
 

@@ -6,6 +6,7 @@
   <title>Dashboard - Course Registration</title>
   <link rel="stylesheet" href="css/styles.css">
   <link rel="stylesheet" href="css/dashboard-tooltips.css">
+  <link rel="stylesheet" href="css/auth.css">
 </head>
 <body>
   <!-- hard-coded prototype, not functional -->
@@ -24,10 +25,18 @@
     <div class="main-col">
       <header class="topbar">
         <input class="omnibar" type="text" placeholder="Ask AI, Search, or Explore">
-        <select class="term-pick">
-          <option>Fall 2026</option>
-          <option selected>Winter 2027</option>
-        </select>
+        <div class="topbar-actions">
+          <a class="topbar-help" href="https://www.ucalgary.ca/registrar/registration" target="_blank" rel="noopener noreferrer" aria-label="Help: UCalgary registration information, opens in a new tab" title="Open additional registration resources">
+            Help
+            <svg aria-hidden="true" viewBox="0 0 16 16" focusable="false">
+              <path d="M9 2h5v5M14 2 7 9M12 9v4a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h4"></path>
+            </svg>
+          </a>
+          <select class="term-pick">
+            <option>Fall 2026</option>
+            <option selected>Winter 2027</option>
+          </select>
+        </div>
       </header>
 
       <main>
@@ -182,12 +191,15 @@
 
   <!-- course planning dialog -->
   <dialog class="modal" id="planDialog" aria-labelledby="planTitle">
-    <div class="modal-head">
-      <div>
+    <div class="modal-head plan-dialog-head">
+      <div class="plan-dialog-controls">
+        <button type="button" class="close plan-back-arrow" id="planBack" aria-label="Back to course list" title="Back to course list" hidden>←</button>
+        <button class="close" data-close aria-label="Close">×</button>
+      </div>
+      <div class="plan-dialog-title">
         <span class="label">Course planning</span>
         <h2 id="planTitle"></h2>
       </div>
-      <button class="close" data-close aria-label="Close">×</button>
     </div>
     <div class="modal-body">
       <div class="chips">
@@ -255,5 +267,6 @@
   <button id="ask-ai">✦ Ask AI</button>
 
   <script src="js/main.js"></script>
+  <script src="js/auth-guard.js"></script>
 </body>
 </html>

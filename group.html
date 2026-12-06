@@ -23,10 +23,18 @@
     <div class="main-col">
       <header class="topbar">
         <input class="omnibar" type="text" placeholder="Ask AI, Search, or Explore">
-        <select class="term-pick">
-          <option>Fall 2026</option>
-          <option selected>Winter 2027</option>
-        </select>
+        <div class="topbar-actions">
+          <a class="topbar-help" href="https://www.ucalgary.ca/registrar/registration" target="_blank" rel="noopener noreferrer" aria-label="Help: UCalgary registration information, opens in a new tab" title="Open additional registration resources">
+            Help
+            <svg aria-hidden="true" viewBox="0 0 16 16" focusable="false">
+              <path d="M9 2h5v5M14 2 7 9M12 9v4a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h4"></path>
+            </svg>
+          </a>
+          <select class="term-pick">
+            <option>Fall 2026</option>
+            <option selected>Winter 2027</option>
+          </select>
+        </div>
       </header>
 
       <main>
@@ -59,6 +67,43 @@
         <button class="btn" id="leaveDrop">Leave without adopting it</button>
         <button class="btn" data-close>Stay in the session</button>
       </div>
+    </div>
+  </dialog>
+
+  <!-- confirm leaving without enrolling -->
+  <dialog class="modal" id="noEnrollDialog" aria-labelledby="noEnrollTitle">
+    <div class="modal-body">
+      <p class="small">Are you sure you want to leave this group session? Your current session will be cleared.</p>
+    </div>
+    <div class="modal-foot">
+      <button class="btn" data-close>Cancel</button>
+      <button class="btn danger" id="confirmNoEnrollBtn">Leave session</button>
+    </div>
+  </dialog>
+
+  <!-- edit personal sections from the group review -->
+  <dialog class="modal wide" id="reviewEditDialog" aria-labelledby="reviewEditTitle">
+    <div class="modal-head">
+      <div>
+        <span class="label">Personal selections · Winter 2027</span>
+        <h2 id="reviewEditTitle">Edit my selections</h2>
+      </div>
+      <button class="close" data-close aria-label="Close">×</button>
+    </div>
+    <div class="modal-body">
+      <label class="field">
+        <span>Course</span>
+        <select id="reviewEditCourse"></select>
+      </label>
+      <div class="two">
+        <label class="field"><span>Lecture</span><select id="reviewEditLec"></select></label>
+        <label class="field"><span id="reviewEditSubName">Tutorial</span><select id="reviewEditSub"></select></label>
+      </div>
+      <p class="note small" id="reviewEditWarn" hidden></p>
+    </div>
+    <div class="modal-foot">
+      <button class="btn" data-close>Cancel</button>
+      <button class="btn primary" id="saveReviewSelections">Save selections</button>
     </div>
   </dialog>
 
