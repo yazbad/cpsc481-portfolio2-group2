@@ -913,7 +913,7 @@ body { overflow-x: hidden; }
 
 /* smaller screens */
 @media (max-width: 900px) {
-  .app { grid-template-columns: minmax(0, 1fr); }
+  .app { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; }
   .sidebar {
     flex-direction: row;
     flex-wrap: wrap;
