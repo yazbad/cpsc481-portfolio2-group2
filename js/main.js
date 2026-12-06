@@ -1037,6 +1037,19 @@ function memberList() {
   </section>`;
 }
 
+function sessionCodeMarkup() {
+  return `<span class="code">PLAN27</span>
+    <span class="copy-code-wrap">
+      <button type="button" class="copy-code-btn" id="copyBtn" aria-label="Copy session code PLAN27" aria-describedby="copyCodeTooltip">
+        <svg aria-hidden="true" viewBox="0 0 16 16" focusable="false">
+          <rect x="5" y="5" width="9" height="10" rx="1"></rect>
+          <path d="M11 3V2a1 1 0 0 0-1-1H2a1 1 0 0 0-1 1v9a1 1 0 0 0 1 1h1"></path>
+        </svg>
+      </button>
+      <span class="copy-code-tooltip" id="copyCodeTooltip" role="tooltip">Copy session code</span>
+    </span>`;
+}
+
 function proposalList(editable) {
   if (!proposal.length) return '<p class="muted small">No courses yet. Add the ones everyone should take together.</p>';
   return `<ul class="enroll-list">${proposal.map((c) => {
@@ -1077,7 +1090,7 @@ function renderGroup() {
       <section class="card">
         <div class="card-head">
           <h2>Omar's shared proposal</h2>
-          <span class="small">Session <span class="code">PLAN27</span></span>
+          <span class="small">Session ${sessionCodeMarkup()}</span>
         </div>
         <div class="notice">You're following Omar's selection. <b>Personal carts stay separate</b> — nothing is added to your cart until you review and confirm.</div>
         ${proposalList(false)}
@@ -1096,17 +1109,7 @@ function renderGroup() {
       <section class="card">
         <div class="card-head">
           <h2>Your shared proposal</h2>
-          <span class="small">Session <span class="code">PLAN27</span>
-            <span class="copy-code-wrap">
-              <button type="button" class="copy-code-btn" id="copyBtn" aria-label="Copy session code PLAN27" aria-describedby="copyCodeTooltip">
-                <svg aria-hidden="true" viewBox="0 0 16 16" focusable="false">
-                  <rect x="5" y="5" width="9" height="10" rx="1"></rect>
-                  <path d="M11 3V2a1 1 0 0 0-1-1H2a1 1 0 0 0-1 1v9a1 1 0 0 0 1 1h1"></path>
-                </svg>
-              </button>
-              <span class="copy-code-tooltip" id="copyCodeTooltip" role="tooltip">Copy session code</span>
-            </span>
-          </span>
+          <span class="small">Session ${sessionCodeMarkup()}</span>
         </div>
         <div class="notice">Members see this list as you build it. <b>Personal carts stay separate</b> — everyone confirms their own enrollment.</div>
         ${proposalList(true)}
