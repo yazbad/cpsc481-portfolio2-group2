@@ -1765,3 +1765,69 @@ document.querySelectorAll('.term-pick').forEach((sel) => {
     }
   });
 });
+
+// Recording helper: restore canonical demo data in this tab and refresh visible UI.
+window.resetState = function resetState() {
+  const sampleCart = [
+    { code: 'ANTH 100', lec: 'L01', sub: 'T01', checked: true },
+    { code: 'CPSC 112', lec: 'L01', sub: 'B01', checked: true }
+  ];
+  cart = sampleCart.map((course) => ({ ...course }));
+  enrolled = [];
+  results = null;
+  VIEWS.cart.courses = [
+    crs('ANTH 100', 'L01', 'MWF', '09:00', '09:50', 'T01', 'W', '15:00', '15:50'),
+    crs('CPSC 112', 'L01', 'MWF', '10:00', '10:50', 'B01', 'M', '14:00', '15:50')
+  ];
+  blocks = [{ id: 1, title: 'Part-time job', day: 'T', start: '07:00', end: '10:00', from: 'manual' }];
+  nextId = 2;
+  away = null;
+  view = 'cart';
+  comparing = false;
+  proposal = [];
+  step = 'start';
+  role = null;
+  members = [];
+  omarDone = false;
+  reviewPick = {};
+  reviewSections = {};
+  reviewEditDraft = {};
+  groupResults = null;
+  joinError = '';
+  found = [];
+  stopTimers();
+
+  // Restore the scripted seat-fill event for a repeatable enrollment demo.
+  const demoLecture = SECTIONS['CPSC 112'].lec.find((section) => section.id === 'L01');
+  demoLecture.seats = 2;
+  demoLecture.fills = true;
+
+  if (sharedState) {
+    sharedState.cart = cart;
+    sharedState.enrolled = enrolled;
+    sharedState.results = results;
+    sharedState.blocks = blocks;
+    sharedState.nextBlockId = nextId;
+    sharedState.away = away;
+    delete sharedState.group;
+  }
+  persistEnrollment();
+  persistSchedule();
+  persistGroup();
+  try { sessionStorage.setItem(GROUP_STATE_KEY, JSON.stringify({
+    step, role, proposal, members, omarDone, reviewPick, reviewSections, reviewEditDraft, groupResults
+  })); } catch (_) { /* state remains reset in memory for this page */ }
+
+  document.querySelectorAll('dialog[open]').forEach((dialog) => dialog.close());
+  const awayButton = document.getElementById('awayBtn');
+  if (awayButton) awayButton.textContent = 'Plan time away';
+  const importGo = document.getElementById('importGo');
+  if (importGo) { delete importGo.dataset.busy; importGo.disabled = true; }
+  const importPreview = document.getElementById('importPreview');
+  if (importPreview) importPreview.innerHTML = '';
+  if (document.querySelector('.term')) refreshPlan();
+  if (document.getElementById('blockList')) drawSchedule();
+  if (document.getElementById('cartList')) renderEnroll();
+  if (groupView) renderGroup();
+  return 'Course registration demo state reset.';
+};
