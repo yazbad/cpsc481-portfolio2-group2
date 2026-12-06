@@ -1,4 +1,28 @@
 // any button with data-close closes the dialog it's in
+const STATE_KEY = 'course-registration-prototype:v1';
+const GROUP_STATE_KEY = 'course-registration-prototype:group-session:v1';
+const readSharedState = () => {
+  try { return JSON.parse(localStorage.getItem(STATE_KEY) || 'null'); } catch (_) { return null; }
+};
+let sharedState = readSharedState();
+function refreshCartSidebar() {
+  const count = (sharedState && Array.isArray(sharedState.cart) ? sharedState.cart.length : 2);
+  document.querySelectorAll('.cart-title').forEach((link) => { link.textContent = `Cart · Winter 2027 (${count})`; });
+  const dashboardSummary = document.getElementById('dashboardCartSummary');
+  if (dashboardSummary) dashboardSummary.textContent = `${count} course${count === 1 ? '' : 's'}`;
+}
+refreshCartSidebar();
+window.addEventListener('storage', (event) => {
+  if (event.key === STATE_KEY) { sharedState = readSharedState(); refreshCartSidebar(); }
+});
+function saveSharedState() {
+  try { localStorage.setItem(STATE_KEY, JSON.stringify(sharedState)); } catch (_) { /* storage may be unavailable in private browsing */ }
+  refreshCartSidebar();
+}
+function ensureSharedState(defaults) {
+  if (!sharedState) { sharedState = defaults; saveSharedState(); }
+  return sharedState;
+}
 document.querySelectorAll('[data-close]').forEach((btn) => {
   btn.addEventListener('click', () => btn.closest('dialog').close());
 });
@@ -208,12 +232,17 @@ function placeCourse(code, term) {
   const p = COURSES[code].pts;
   chip.innerHTML = `<b>${code}</b><span>${p} pt${p === 1 ? '' : 's'} · ${chip.dataset.status}</span>`;
   termCard(term).querySelector('.term-courses').appendChild(chip);
+  const plan = {};
+  document.querySelectorAll('.term').forEach((card) => { plan[card.dataset.term] = [...card.querySelectorAll('.course-chip')].map((c) => c.dataset.course); });
+  ensureSharedState({}).plan = plan; saveSharedState();
   refreshPlan();
 }
 
 function removeCourse(code) {
   const chip = chipFor(code);
   if (chip) chip.remove();
+  const plan = {}; document.querySelectorAll('.term').forEach((card) => { plan[card.dataset.term] = [...card.querySelectorAll('.course-chip')].map((c) => c.dataset.course); });
+  ensureSharedState({}).plan = plan; saveSharedState();
   refreshPlan();
 }
 
@@ -278,7 +307,7 @@ function updatePreview() {
 // ---------- dashboard: plan time away ----------
 
 const ORDER = Object.keys(TERMS);
-let away = null; // { first, last } or null
+let away = (sharedState && sharedState.away) || null; // { first, last } or null
 
 function isAway(term) {
   if (!away) return false;
@@ -325,11 +354,13 @@ if (awayDlg) {
   document.getElementById('awaySave').addEventListener('click', () => {
     const before = away;
     away = { first: document.getElementById('awayFirst').value, last: document.getElementById('awayLast').value };
+    ensureSharedState({}).away = away; saveSharedState();
     awayDlg.close();
     document.getElementById('awayBtn').textContent = 'Edit time away';
     refreshPlan();
     toast(`Time away saved: ${TERMS[away.first]} to ${TERMS[away.last]}.`, () => {
       away = before;
+      ensureSharedState({}).away = away; saveSharedState();
       document.getElementById('awayBtn').textContent = away ? 'Edit time away' : 'Plan time away';
       refreshPlan();
     });
@@ -338,11 +369,13 @@ if (awayDlg) {
   document.getElementById('awayRemove').addEventListener('click', () => {
     const before = away;
     away = null;
+    ensureSharedState({}).away = null; saveSharedState();
     awayDlg.close();
     document.getElementById('awayBtn').textContent = 'Plan time away';
     refreshPlan();
     toast('Time away removed.', () => {
       away = before;
+      ensureSharedState({}).away = away; saveSharedState();
       document.getElementById('awayBtn').textContent = 'Edit time away';
       refreshPlan();
     });
@@ -420,20 +453,58 @@ const SECTIONS = {
       { id: 'B01', days: 'M', start: '14:00', end: '15:50', seats: 7 },
       { id: 'B02', days: 'R', start: '14:00', end: '15:50', seats: 11 }
     ]
+  },
+  'STAT 213': {
+    title: 'Introduction to Statistics',
+    subName: 'Tutorial',
+    lec: [{ id: 'L02', days: 'TR', start: '17:00', end: '18:15', seats: 24 }],
+    sub: [{ id: 'B02', days: 'W', start: '18:00', end: '18:50', seats: 12 }]
   }
 };
 
+// Migrate the prototype's visible sample plan on first Dashboard load.
+if (document.querySelector('.term')) {
+  const plan = {};
+  document.querySelectorAll('.term').forEach((card) => { plan[card.dataset.term] = [...card.querySelectorAll('.course-chip')].map((c) => c.dataset.course); });
+  const state = ensureSharedState({});
+  if (!state.plan) { state.plan = plan; saveSharedState(); }
+  Object.entries(state.plan).forEach(([term, codes]) => {
+    const target = termCard(term); if (!target) return;
+    target.querySelectorAll('.course-chip').forEach((chip) => chip.remove());
+    (codes || []).forEach((code) => { if (COURSES[code]) placeCourse(code, term); });
+  });
+}
+
 const DAY_NAMES = { M: 'Mon', T: 'Tue', W: 'Wed', R: 'Thu', F: 'Fri' };
 const when = (s) => `${s.days.split('').map((d) => DAY_NAMES[d]).join(' ')} ${s.start}–${s.end}`;
-const findSec = (code, id) => [...SECTIONS[code].lec, ...SECTIONS[code].sub].find((s) => s.id === id);
+const findSec = (code, id) => {
+  const sections = SECTIONS[code];
+  return sections ? [...sections.lec, ...sections.sub].find((s) => s.id === id) || null : null;
+};
 const toMin = (t) => { const [h, m] = t.split(':').map(Number); return h * 60 + m; };
 
-let cart = [
+const SAMPLE_CART = [
   { code: 'ANTH 100', lec: 'L01', sub: 'T01', checked: true },
   { code: 'CPSC 112', lec: 'L01', sub: 'B01', checked: true }
 ];
-let enrolled = [];
-let results = null;
+let cart = (sharedState && sharedState.cart) || SAMPLE_CART.map((c) => ({ ...c }));
+let enrolled = (sharedState && sharedState.enrolled) || [];
+let results = (sharedState && sharedState.results) || null;
+function syncPlanStatuses() {
+  document.querySelectorAll('.course-chip').forEach((chip) => {
+    if (chip.closest('.term')?.dataset.term === 'F26') return;
+    const code = chip.dataset.course;
+    const status = enrolled.some((course) => course.code === code) ? 'Enrolled'
+      : cart.some((course) => course.code === code) ? 'In cart' : 'Planned';
+    chip.dataset.status = status;
+    chip.innerHTML = `<b>${code}</b><span>${COURSES[code].pts} pt${COURSES[code].pts === 1 ? '' : 's'} · ${status}</span>`;
+  });
+}
+function persistEnrollment() {
+  const state = ensureSharedState({}); state.cart = cart; state.enrolled = enrolled; state.results = results; saveSharedState();
+  syncPlanStatuses();
+}
+syncPlanStatuses();
 
 // do two sections overlap?
 function overlaps(a, b) {
@@ -447,7 +518,7 @@ function clashFor(code, sec) {
     if (c.code === code) continue;
     for (const id of [c.lec, c.sub]) {
       const other = findSec(c.code, id);
-      if (overlaps(sec, other)) return `${c.code} ${id}`;
+      if (other && overlaps(sec, other)) return `${c.code} ${id}`;
     }
   }
   return null;
@@ -474,8 +545,10 @@ function renderEnroll() {
   // cart
   document.getElementById('cartCount').textContent = `(${cart.length})`;
   document.querySelectorAll('.cart-title').forEach((a) => { a.textContent = `Cart · Winter 2027 (${cart.length})`; });
+  persistEnrollment();
   document.getElementById('cartList').innerHTML = cart.length ? cart.map((c) => {
     const lec = findSec(c.code, c.lec); const sub = findSec(c.code, c.sub);
+    if (!lec || !sub) return `<li><div class="grow"><b>${c.code}</b><div class="small bad-text">Section information is unavailable. Remove this item and choose sections again.</div></div><button class="btn small" data-remove-cart="${c.code}">Remove</button></li>`;
     const clash = clashFor(c.code, lec) || clashFor(c.code, sub);
     return `<li>
       <input type="checkbox" data-pick="${c.code}" ${c.checked ? 'checked' : ''} aria-label="Select ${c.code}">
@@ -502,16 +575,21 @@ function renderEnroll() {
   document.getElementById('enrolledCount').textContent = `(${enrolled.length})`;
   document.getElementById('enrolledList').innerHTML = enrolled.length ? enrolled.map((c) => `<li>
       <span class="mark ok">✓</span>
-      <div class="grow"><b>${c.code}</b> <span class="muted">${SECTIONS[c.code].title}</span>
-        <div class="small">${c.lec} ${when(findSec(c.code, c.lec))} · ${c.sub} ${when(findSec(c.code, c.sub))}</div></div>
+      <div class="grow"><b>${c.code}</b> <span class="muted">${SECTIONS[c.code]?.title || 'Course details unavailable'}</span>
+        <div class="small">${c.lec} ${findSec(c.code, c.lec) ? when(findSec(c.code, c.lec)) : ''} · ${c.sub} ${findSec(c.code, c.sub) ? when(findSec(c.code, c.sub)) : ''}</div></div>
     </li>`).join('') : '<li class="muted small">Nothing yet.</li>';
 
   document.querySelectorAll('[data-pick]').forEach((cb) => cb.addEventListener('change', () => {
     cart.find((c) => c.code === cb.dataset.pick).checked = cb.checked;
+    persistEnrollment();
     renderEnroll();
   }));
   document.querySelectorAll('[data-change]').forEach((b) => b.addEventListener('click', () => openSections(b.dataset.change, false)));
   document.querySelectorAll('[data-alt]').forEach((b) => b.addEventListener('click', () => openSections(b.dataset.alt, true)));
+  document.querySelectorAll('[data-remove-cart]').forEach((b) => b.addEventListener('click', () => {
+    cart = cart.filter((c) => c.code !== b.dataset.removeCart);
+    persistEnrollment(); renderEnroll(); toast(`${b.dataset.removeCart} removed from your cart.`);
+  }));
 }
 
 // fake submission: each course goes through on its own
@@ -526,6 +604,11 @@ function submitEnroll() {
     const rows = [];
     cart.filter((c) => c.checked).forEach((c) => {
       const lec = findSec(c.code, c.lec);
+      const sub = findSec(c.code, c.sub);
+      if (!lec || !sub) {
+        rows.push({ code: c.code, ok: false, reason: 'Section information is unavailable.', alt: 'a valid section' });
+        return;
+      }
       if (lec.fills) {
         lec.fills = false;
         lec.seats = 0;
@@ -544,6 +627,7 @@ function submitEnroll() {
     cart.forEach((c) => { c.checked = rows.some((r) => r.code === c.code && !r.ok); });
     already.forEach((code) => rows.push({ code, ok: true, earlier: true }));
     results = { time: new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }), rows };
+    persistEnrollment();
 
     delete btn.dataset.busy;
     renderEnroll();
@@ -618,6 +702,7 @@ if (secDlg) {
       const r = results.rows.find((x) => x.code === secCode);
       if (r) r.fixed = `${c.lec} + ${c.sub} saved — select it below and enroll again.`;
     }
+    persistEnrollment();
     secDlg.close();
     renderEnroll();
     toast(secAlt ? `${secCode} now uses ${c.lec}. Only this course will be retried.`
@@ -669,6 +754,8 @@ const VIEWS = {
     ]
   }
 };
+const savedSchedules = sharedState && sharedState.schedules;
+if (savedSchedules) ['afternoon', 'evening'].forEach((key) => { if (savedSchedules[key]) VIEWS[key].courses = savedSchedules[key]; });
 
 // maya's schedule, shown dashed when comparing
 const MAYA = [
@@ -678,14 +765,27 @@ const MAYA = [
   { label: 'NURS 287 lab', day: 'F', start: '13:00', end: '15:50' }
 ];
 
-let view = 'cart';
+let view = (sharedState && sharedState.scheduleView) || 'cart';
 let comparing = false;
-let travel = { on: false, mode: 'Car', minutes: 45 };
+let travel = (sharedState && sharedState.travel) || { on: false, mode: 'Car', minutes: 45 };
 
-let blocks = [
+let blocks = (sharedState && sharedState.blocks) || [
   { id: 1, title: 'Part-time job', day: 'T', start: '07:00', end: '10:00', from: 'manual' }
 ];
-let nextId = 2;
+let nextId = (sharedState && sharedState.nextBlockId) || 2;
+function persistSchedule() {
+  const state = ensureSharedState({});
+  state.schedules = { afternoon: VIEWS.afternoon.courses, evening: VIEWS.evening.courses };
+  state.blocks = blocks; state.nextBlockId = nextId; state.travel = travel; state.scheduleView = view;
+  state.cart = cart; state.enrolled = enrolled; state.results = results;
+  saveSharedState();
+}
+function syncCartSchedule() {
+  VIEWS.cart.courses = cart.filter((c) => SECTIONS[c.code] && c.lec && c.sub).map((c) => {
+    const lec = findSec(c.code, c.lec), sub = findSec(c.code, c.sub);
+    return crs(c.code, c.lec, lec.days, lec.start, lec.end, c.sub, sub.days, sub.start, sub.end);
+  });
+}
 
 const GRID_START = 7; // 07:00
 const HOUR_PX = 44;
@@ -708,6 +808,7 @@ function diffWithCart(v) {
 }
 
 function drawSchedule() {
+  syncCartSchedule();
   const classes = classMeetings();
   document.querySelectorAll('.day').forEach((col) => { col.innerHTML = ''; });
   // when comparing, your stuff takes the left 64% and maya's the rest
@@ -759,6 +860,7 @@ function drawSchedule() {
 
   // header + schedule list
   const diff = view === 'cart' ? null : diffWithCart(view);
+  persistSchedule();
   document.getElementById('viewName').textContent = VIEWS[view].name;
   const status = document.getElementById('viewStatus');
   status.textContent = !diff || diff.same ? 'Matches cart' : 'Different from cart';
@@ -768,7 +870,7 @@ function drawSchedule() {
     const v = b.dataset.view;
     b.classList.toggle('on', v === view);
     b.querySelector('small').textContent = v === 'cart'
-      ? `${VIEWS.cart.courses.length} in cart · 0 enrolled`
+      ? `${VIEWS.cart.courses.length} in cart · ${enrolled.length} enrolled`
       : `${VIEWS[v].courses.length} courses · ${diffWithCart(v).same ? 'matches cart' : 'different from cart'}`;
   });
   const maya = document.getElementById('mayaBtn');
@@ -905,9 +1007,11 @@ function showFound(name) {
 if (importDlg) {
   document.getElementById('importBtn').addEventListener('click', () => {
     found = [];
+    const importGo = document.getElementById('importGo');
+    delete importGo.dataset.busy;
     document.getElementById('dropText').innerHTML = '<b>Drop a .ics file here</b> or click to choose one';
     document.getElementById('importPreview').innerHTML = '';
-    document.getElementById('importGo').disabled = true;
+    importGo.disabled = true;
     importDlg.showModal();
   });
 
@@ -924,6 +1028,10 @@ if (importDlg) {
   zone.addEventListener('drop', (e) => { e.preventDefault(); zone.classList.remove('over'); readFile(e.dataTransfer.files[0]); });
 
   document.getElementById('importGo').addEventListener('click', () => {
+    const importGo = document.getElementById('importGo');
+    if (importGo.disabled || importGo.dataset.busy) return;
+    importGo.dataset.busy = '1';
+    importGo.disabled = true;
     const before = blocks.map((b) => ({ ...b }));
     const add = found.filter((f) => f.ok);
     add.forEach((f) => blocks.push({ id: nextId++, title: f.title, day: f.day, start: f.start, end: f.end, from: 'calendar' }));
@@ -955,11 +1063,13 @@ if (updateDlg) {
     updateDlg.showModal();
   });
   document.getElementById('updateGo').addEventListener('click', () => {
-    const before = VIEWS.cart.courses;
-    VIEWS.cart.courses = VIEWS[view].courses.map((c) => ({ ...c }));
+    const before = cart.map((c) => ({ ...c }));
+    const draft = VIEWS[view].courses;
+    cart = draft.filter((c) => SECTIONS[c.code]).map((c) => ({ code: c.code, lec: c.lec, sub: c.sub, checked: true }));
     updateDlg.close();
+    persistEnrollment();
     drawSchedule();
-    toast(`Cart updated from “${VIEWS[view].name}”.`, () => { VIEWS.cart.courses = before; drawSchedule(); });
+    toast(`Cart updated from “${VIEWS[view].name}”.`, () => { cart = before; persistEnrollment(); drawSchedule(); });
   });
 }
 
@@ -991,6 +1101,7 @@ if (travelDlg) {
   ['travelOn', 'travelMode', 'travelMin'].forEach((id) => document.getElementById(id).addEventListener('input', travelPreview));
   document.getElementById('travelSave').addEventListener('click', () => {
     travel = { on: document.getElementById('travelOn').checked, mode: document.getElementById('travelMode').value, minutes: Number(document.getElementById('travelMin').value) };
+    persistSchedule();
     travelDlg.close();
     drawSchedule();
     toast(travel.on ? 'Travel estimate saved.' : 'Travel estimate turned off.');
@@ -1015,6 +1126,37 @@ let reviewEditDraft = {};
 let groupResults = null;
 let joinError = '';
 const timers = [];
+function readGroupState() {
+  try {
+    const stored = sessionStorage.getItem(GROUP_STATE_KEY);
+    if (stored) return JSON.parse(stored);
+  } catch (_) { /* fall back to the legacy shared demo session */ }
+  if (sharedState && sharedState.group) {
+    const legacy = sharedState.group;
+    try {
+      sessionStorage.setItem(GROUP_STATE_KEY, JSON.stringify(legacy));
+      delete sharedState.group;
+      saveSharedState();
+    } catch (_) { /* retain the legacy record if tab storage is unavailable */ }
+    return legacy;
+  }
+  return null;
+}
+const savedGroupState = readGroupState();
+if (savedGroupState) {
+  ({ step = 'start', role = null, proposal = [], members = [], omarDone = false, reviewPick = {}, reviewSections = {}, reviewEditDraft = {}, groupResults = null } = savedGroupState);
+}
+function persistGroup() {
+  const state = ensureSharedState({});
+  const group = { step, role, proposal, members, omarDone, reviewPick, reviewSections, reviewEditDraft, groupResults };
+  try {
+    sessionStorage.setItem(GROUP_STATE_KEY, JSON.stringify(group));
+    if (state.group) { delete state.group; saveSharedState(); }
+  } catch (_) {
+    state.group = group;
+    saveSharedState();
+  }
+}
 
 const OMAR_PROPOSAL = [
   { code: 'ANTH 100', lec: 'L01', sub: 'T02' },
@@ -1026,6 +1168,12 @@ const MY_CART = { 'ANTH 100': 'L01 + T01' };
 const courseLine = (c) => `${c.lec} ${when(findSec(c.code, c.lec))} · ${c.sub} ${when(findSec(c.code, c.sub))}`;
 const later = (ms, fn) => timers.push(setTimeout(fn, ms));
 const stopTimers = () => { timers.forEach(clearTimeout); timers.length = 0; };
+// A reload keeps the demo session usable; resume the scripted member completion step.
+if (groupView && step === 'member' && !omarDone) later(1200, () => {
+  omarDone = true;
+  if (members[0]) members[0].status = 'Mentor · finished planning';
+  renderGroup();
+});
 
 function memberList() {
   return `<section class="card">
@@ -1069,6 +1217,7 @@ function proposalList(editable) {
 }
 
 function renderGroup() {
+  persistGroup();
   let html = '';
 
   if (step === 'start') {
@@ -1238,7 +1387,7 @@ function wireGroup() {
   on('reviewBtn', startReview);
   on('noEnrollBtn', () => document.getElementById('noEnrollDialog').showModal());
   on('editSelectionsBtn', openReviewEdit);
-  on('restartBtn', () => { stopTimers(); step = 'start'; role = null; renderGroup(); });
+  on('restartBtn', resetGroupFlow);
   on('groupEnrollBtn', groupEnroll);
 
   groupView.querySelectorAll('[data-unpropose]').forEach((b) => b.addEventListener('click', () => {
@@ -1262,6 +1411,15 @@ function startReview() {
     reviewSections[c.code] = { lec: c.lec, sub: c.sub };
   });
   step = 'review';
+  persistGroup();
+  renderGroup();
+}
+
+function resetGroupFlow() {
+  stopTimers();
+  step = 'start'; role = null; proposal = []; members = []; omarDone = false;
+  reviewPick = {}; reviewSections = {}; reviewEditDraft = {}; groupResults = null; joinError = '';
+  persistGroup();
   renderGroup();
 }
 
@@ -1341,6 +1499,24 @@ function groupEnroll() {
       const sections = reviewSections[c.code] || c;
       return { ...c, ...sections, ok: !(c.code === 'CPSC 112' && sections.lec === 'L01') };
     });
+    // Keep scripted outcomes visible across pages/reloads; failed proposal items remain cart choices.
+    groupResults.filter((r) => r.ok).forEach((r) => {
+      enrolled = enrolled.filter((c) => c.code !== r.code);
+      enrolled.push({ code: r.code, lec: r.lec, sub: r.sub });
+      cart = cart.filter((c) => c.code !== r.code);
+    });
+    groupResults.filter((r) => !r.ok).forEach((r) => {
+      const existing = cart.find((c) => c.code === r.code);
+      if (existing) Object.assign(existing, { lec: r.lec, sub: r.sub, checked: true });
+      else cart.push({ code: r.code, lec: r.lec, sub: r.sub, checked: true });
+    });
+    results = {
+      time: new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }),
+      rows: groupResults.map((r) => r.ok
+        ? { code: r.code, ok: true, lec: r.lec, sub: r.sub }
+        : { code: r.code, ok: false, reason: `${r.lec} filled before submission.`, alt: SECTIONS[r.code].lec.find((s) => s.seats > 0)?.id || r.lec })
+    };
+    persistEnrollment();
     step = 'done';
     renderGroup();
     const ok = groupResults.filter((r) => r.ok).length;
@@ -1416,6 +1592,8 @@ if (groupView) {
 
   document.getElementById('leaveKeep').addEventListener('click', () => {
     document.getElementById('leaveDialog').close();
+    proposal.forEach((c) => { const existing = cart.find((x) => x.code === c.code); if (existing) Object.assign(existing, c); else cart.push({ ...c, checked: true }); });
+    persistEnrollment();
     stopTimers(); role = 'kept'; step = 'left';
     renderGroup();
     toast('Omar\'s proposal was added to your cart.');
@@ -1590,3 +1768,69 @@ document.querySelectorAll('.term-pick').forEach((sel) => {
     }
   });
 });
+
+// Recording helper: restore canonical demo data in this tab and refresh visible UI.
+window.resetState = function resetState() {
+  const sampleCart = [
+    { code: 'ANTH 100', lec: 'L01', sub: 'T01', checked: true },
+    { code: 'CPSC 112', lec: 'L01', sub: 'B01', checked: true }
+  ];
+  cart = sampleCart.map((course) => ({ ...course }));
+  enrolled = [];
+  results = null;
+  VIEWS.cart.courses = [
+    crs('ANTH 100', 'L01', 'MWF', '09:00', '09:50', 'T01', 'W', '15:00', '15:50'),
+    crs('CPSC 112', 'L01', 'MWF', '10:00', '10:50', 'B01', 'M', '14:00', '15:50')
+  ];
+  blocks = [{ id: 1, title: 'Part-time job', day: 'T', start: '07:00', end: '10:00', from: 'manual' }];
+  nextId = 2;
+  away = null;
+  view = 'cart';
+  comparing = false;
+  proposal = [];
+  step = 'start';
+  role = null;
+  members = [];
+  omarDone = false;
+  reviewPick = {};
+  reviewSections = {};
+  reviewEditDraft = {};
+  groupResults = null;
+  joinError = '';
+  found = [];
+  stopTimers();
+
+  // Restore the scripted seat-fill event for a repeatable enrollment demo.
+  const demoLecture = SECTIONS['CPSC 112'].lec.find((section) => section.id === 'L01');
+  demoLecture.seats = 2;
+  demoLecture.fills = true;
+
+  if (sharedState) {
+    sharedState.cart = cart;
+    sharedState.enrolled = enrolled;
+    sharedState.results = results;
+    sharedState.blocks = blocks;
+    sharedState.nextBlockId = nextId;
+    sharedState.away = away;
+    delete sharedState.group;
+  }
+  persistEnrollment();
+  persistSchedule();
+  persistGroup();
+  try { sessionStorage.setItem(GROUP_STATE_KEY, JSON.stringify({
+    step, role, proposal, members, omarDone, reviewPick, reviewSections, reviewEditDraft, groupResults
+  })); } catch (_) { /* state remains reset in memory for this page */ }
+
+  document.querySelectorAll('dialog[open]').forEach((dialog) => dialog.close());
+  const awayButton = document.getElementById('awayBtn');
+  if (awayButton) awayButton.textContent = 'Plan time away';
+  const importGo = document.getElementById('importGo');
+  if (importGo) { delete importGo.dataset.busy; importGo.disabled = true; }
+  const importPreview = document.getElementById('importPreview');
+  if (importPreview) importPreview.innerHTML = '';
+  if (document.querySelector('.term')) refreshPlan();
+  if (document.getElementById('blockList')) drawSchedule();
+  if (document.getElementById('cartList')) renderEnroll();
+  if (groupView) renderGroup();
+  return 'Course registration demo state reset.';
+};
