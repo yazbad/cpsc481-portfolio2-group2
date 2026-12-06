@@ -1,5 +1,6 @@
 // any button with data-close closes the dialog it's in
 const STATE_KEY = 'course-registration-prototype:v1';
+const GROUP_STATE_KEY = 'course-registration-prototype:group-session:v1';
 const readSharedState = () => {
   try { return JSON.parse(localStorage.getItem(STATE_KEY) || 'null'); } catch (_) { return null; }
 };
@@ -476,7 +477,10 @@ if (document.querySelector('.term')) {
 
 const DAY_NAMES = { M: 'Mon', T: 'Tue', W: 'Wed', R: 'Thu', F: 'Fri' };
 const when = (s) => `${s.days.split('').map((d) => DAY_NAMES[d]).join(' ')} ${s.start}–${s.end}`;
-const findSec = (code, id) => [...SECTIONS[code].lec, ...SECTIONS[code].sub].find((s) => s.id === id);
+const findSec = (code, id) => {
+  const sections = SECTIONS[code];
+  return sections ? [...sections.lec, ...sections.sub].find((s) => s.id === id) || null : null;
+};
 const toMin = (t) => { const [h, m] = t.split(':').map(Number); return h * 60 + m; };
 
 const SAMPLE_CART = [
@@ -514,7 +518,7 @@ function clashFor(code, sec) {
     if (c.code === code) continue;
     for (const id of [c.lec, c.sub]) {
       const other = findSec(c.code, id);
-      if (overlaps(sec, other)) return `${c.code} ${id}`;
+      if (other && overlaps(sec, other)) return `${c.code} ${id}`;
     }
   }
   return null;
@@ -544,6 +548,7 @@ function renderEnroll() {
   persistEnrollment();
   document.getElementById('cartList').innerHTML = cart.length ? cart.map((c) => {
     const lec = findSec(c.code, c.lec); const sub = findSec(c.code, c.sub);
+    if (!lec || !sub) return `<li><div class="grow"><b>${c.code}</b><div class="small bad-text">Section information is unavailable. Remove this item and choose sections again.</div></div><button class="btn small" data-remove-cart="${c.code}">Remove</button></li>`;
     const clash = clashFor(c.code, lec) || clashFor(c.code, sub);
     return `<li>
       <input type="checkbox" data-pick="${c.code}" ${c.checked ? 'checked' : ''} aria-label="Select ${c.code}">
@@ -570,8 +575,8 @@ function renderEnroll() {
   document.getElementById('enrolledCount').textContent = `(${enrolled.length})`;
   document.getElementById('enrolledList').innerHTML = enrolled.length ? enrolled.map((c) => `<li>
       <span class="mark ok">✓</span>
-      <div class="grow"><b>${c.code}</b> <span class="muted">${SECTIONS[c.code].title}</span>
-        <div class="small">${c.lec} ${when(findSec(c.code, c.lec))} · ${c.sub} ${when(findSec(c.code, c.sub))}</div></div>
+      <div class="grow"><b>${c.code}</b> <span class="muted">${SECTIONS[c.code]?.title || 'Course details unavailable'}</span>
+        <div class="small">${c.lec} ${findSec(c.code, c.lec) ? when(findSec(c.code, c.lec)) : ''} · ${c.sub} ${findSec(c.code, c.sub) ? when(findSec(c.code, c.sub)) : ''}</div></div>
     </li>`).join('') : '<li class="muted small">Nothing yet.</li>';
 
   document.querySelectorAll('[data-pick]').forEach((cb) => cb.addEventListener('change', () => {
@@ -581,6 +586,10 @@ function renderEnroll() {
   }));
   document.querySelectorAll('[data-change]').forEach((b) => b.addEventListener('click', () => openSections(b.dataset.change, false)));
   document.querySelectorAll('[data-alt]').forEach((b) => b.addEventListener('click', () => openSections(b.dataset.alt, true)));
+  document.querySelectorAll('[data-remove-cart]').forEach((b) => b.addEventListener('click', () => {
+    cart = cart.filter((c) => c.code !== b.dataset.removeCart);
+    persistEnrollment(); renderEnroll(); toast(`${b.dataset.removeCart} removed from your cart.`);
+  }));
 }
 
 // fake submission: each course goes through on its own
@@ -595,6 +604,11 @@ function submitEnroll() {
     const rows = [];
     cart.filter((c) => c.checked).forEach((c) => {
       const lec = findSec(c.code, c.lec);
+      const sub = findSec(c.code, c.sub);
+      if (!lec || !sub) {
+        rows.push({ code: c.code, ok: false, reason: 'Section information is unavailable.', alt: 'a valid section' });
+        return;
+      }
       if (lec.fills) {
         lec.fills = false;
         lec.seats = 0;
@@ -993,9 +1007,11 @@ function showFound(name) {
 if (importDlg) {
   document.getElementById('importBtn').addEventListener('click', () => {
     found = [];
+    const importGo = document.getElementById('importGo');
+    delete importGo.dataset.busy;
     document.getElementById('dropText').innerHTML = '<b>Drop a .ics file here</b> or click to choose one';
     document.getElementById('importPreview').innerHTML = '';
-    document.getElementById('importGo').disabled = true;
+    importGo.disabled = true;
     importDlg.showModal();
   });
 
@@ -1012,6 +1028,10 @@ if (importDlg) {
   zone.addEventListener('drop', (e) => { e.preventDefault(); zone.classList.remove('over'); readFile(e.dataTransfer.files[0]); });
 
   document.getElementById('importGo').addEventListener('click', () => {
+    const importGo = document.getElementById('importGo');
+    if (importGo.disabled || importGo.dataset.busy) return;
+    importGo.dataset.busy = '1';
+    importGo.disabled = true;
     const before = blocks.map((b) => ({ ...b }));
     const add = found.filter((f) => f.ok);
     add.forEach((f) => blocks.push({ id: nextId++, title: f.title, day: f.day, start: f.start, end: f.end, from: 'calendar' }));
@@ -1106,13 +1126,36 @@ let reviewEditDraft = {};
 let groupResults = null;
 let joinError = '';
 const timers = [];
-if (sharedState && sharedState.group) {
-  ({ step = 'start', role = null, proposal = [], members = [], omarDone = false, reviewPick = {}, reviewSections = {}, groupResults = null } = sharedState.group);
+function readGroupState() {
+  try {
+    const stored = sessionStorage.getItem(GROUP_STATE_KEY);
+    if (stored) return JSON.parse(stored);
+  } catch (_) { /* fall back to the legacy shared demo session */ }
+  if (sharedState && sharedState.group) {
+    const legacy = sharedState.group;
+    try {
+      sessionStorage.setItem(GROUP_STATE_KEY, JSON.stringify(legacy));
+      delete sharedState.group;
+      saveSharedState();
+    } catch (_) { /* retain the legacy record if tab storage is unavailable */ }
+    return legacy;
+  }
+  return null;
+}
+const savedGroupState = readGroupState();
+if (savedGroupState) {
+  ({ step = 'start', role = null, proposal = [], members = [], omarDone = false, reviewPick = {}, reviewSections = {}, reviewEditDraft = {}, groupResults = null } = savedGroupState);
 }
 function persistGroup() {
   const state = ensureSharedState({});
-  state.group = { step, role, proposal, members, omarDone, reviewPick, reviewSections, groupResults };
-  saveSharedState();
+  const group = { step, role, proposal, members, omarDone, reviewPick, reviewSections, reviewEditDraft, groupResults };
+  try {
+    sessionStorage.setItem(GROUP_STATE_KEY, JSON.stringify(group));
+    if (state.group) { delete state.group; saveSharedState(); }
+  } catch (_) {
+    state.group = group;
+    saveSharedState();
+  }
 }
 
 const OMAR_PROPOSAL = [
@@ -1341,7 +1384,7 @@ function wireGroup() {
   on('reviewBtn', startReview);
   on('noEnrollBtn', () => document.getElementById('noEnrollDialog').showModal());
   on('editSelectionsBtn', openReviewEdit);
-  on('restartBtn', () => { stopTimers(); step = 'start'; role = null; renderGroup(); });
+  on('restartBtn', resetGroupFlow);
   on('groupEnrollBtn', groupEnroll);
 
   groupView.querySelectorAll('[data-unpropose]').forEach((b) => b.addEventListener('click', () => {
@@ -1365,6 +1408,14 @@ function startReview() {
     reviewSections[c.code] = { lec: c.lec, sub: c.sub };
   });
   step = 'review';
+  persistGroup();
+  renderGroup();
+}
+
+function resetGroupFlow() {
+  stopTimers();
+  step = 'start'; role = null; proposal = []; members = []; omarDone = false;
+  reviewPick = {}; reviewSections = {}; reviewEditDraft = {}; groupResults = null; joinError = '';
   persistGroup();
   renderGroup();
 }
@@ -1452,8 +1503,16 @@ function groupEnroll() {
       cart = cart.filter((c) => c.code !== r.code);
     });
     groupResults.filter((r) => !r.ok).forEach((r) => {
-      if (!cart.some((c) => c.code === r.code)) cart.push({ code: r.code, lec: r.lec, sub: r.sub, checked: true });
+      const existing = cart.find((c) => c.code === r.code);
+      if (existing) Object.assign(existing, { lec: r.lec, sub: r.sub, checked: true });
+      else cart.push({ code: r.code, lec: r.lec, sub: r.sub, checked: true });
     });
+    results = {
+      time: new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }),
+      rows: groupResults.map((r) => r.ok
+        ? { code: r.code, ok: true, lec: r.lec, sub: r.sub }
+        : { code: r.code, ok: false, reason: `${r.lec} filled before submission.`, alt: SECTIONS[r.code].lec.find((s) => s.seats > 0)?.id || r.lec })
+    };
     persistEnrollment();
     step = 'done';
     renderGroup();
