@@ -73,6 +73,32 @@
     </div>
   </dialog>
 
+  <!-- edit personal sections from the group review -->
+  <dialog class="modal wide" id="reviewEditDialog" aria-labelledby="reviewEditTitle">
+    <div class="modal-head">
+      <div>
+        <span class="label">Personal selections · Winter 2027</span>
+        <h2 id="reviewEditTitle">Edit my selections</h2>
+      </div>
+      <button class="close" data-close aria-label="Close">×</button>
+    </div>
+    <div class="modal-body">
+      <label class="field">
+        <span>Course</span>
+        <select id="reviewEditCourse"></select>
+      </label>
+      <div class="two">
+        <label class="field"><span>Lecture</span><select id="reviewEditLec"></select></label>
+        <label class="field"><span id="reviewEditSubName">Tutorial</span><select id="reviewEditSub"></select></label>
+      </div>
+      <p class="note small" id="reviewEditWarn" hidden></p>
+    </div>
+    <div class="modal-foot">
+      <button class="btn" data-close>Cancel</button>
+      <button class="btn primary" id="saveReviewSelections">Save selections</button>
+    </div>
+  </dialog>
+
   <!-- add course to proposal dialog (mentor) -->
   <dialog class="modal" id="addDialog" aria-labelledby="addTitle">
     <div class="modal-head">

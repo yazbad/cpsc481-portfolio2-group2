@@ -404,6 +404,50 @@ a.btn { text-decoration: none; color: inherit; }
   gap: 10px;
   margin-bottom: 8px;
 }
+.copy-code-wrap { position: relative; display: inline-flex; vertical-align: middle; margin-left: 4px; }
+.copy-code-btn {
+  display: inline-grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  padding: 4px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: #fff;
+  color: var(--muted);
+  cursor: pointer;
+}
+.copy-code-btn svg {
+  width: 15px;
+  height: 15px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.copy-code-btn:hover,
+.copy-code-btn:focus-visible { color: var(--red-dark); border-color: var(--red); }
+.copy-code-tooltip {
+  position: absolute;
+  z-index: 20;
+  left: 50%;
+  bottom: calc(100% + 8px);
+  padding: 6px 9px;
+  border-radius: 6px;
+  background: var(--ink);
+  color: #fff;
+  font-size: .75rem;
+  line-height: 1.3;
+  white-space: nowrap;
+  visibility: hidden;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateX(-50%);
+  transition: opacity .15s ease;
+}
+.copy-code-wrap:hover .copy-code-tooltip,
+.copy-code-wrap:focus-within .copy-code-tooltip { visibility: visible; opacity: 1; }
 .check { display: flex; gap: 6px; align-items: center; font-size: .85rem; }
 
 .enroll-bar {
