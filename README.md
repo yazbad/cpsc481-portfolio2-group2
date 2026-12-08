@@ -11,7 +11,7 @@ Use the demo account details in [Sign-in instructions](#sign-in-instructions).
 If the live site isn't working, follow the steps below to run the project locally.
 
 
-## Option A: Clone and Run the Project Locally
+## Alternative: Clone and Run the Project Locally
 
 ### Requirements
 
@@ -38,18 +38,6 @@ cd cpsc481-portfolio2-group2
 2. Install the **Live Server** extension.
 3. Right-click `index.html`.
 4. Select **Open with Live Server**.
-
-## Option B: Download and Open the Interface
-
-1. Open the project's GitHub page:
-   https://github.com/yazbad/cpsc481-portfolio2-group2
-2. Select **Code**, then select **Download ZIP**.
-3. Extract the downloaded ZIP to a folder on your computer.
-4. Open the extracted folder.
-5. Open `index.html` in your preferred browser:
-   - Double-click `index.html`, or
-   - Right-click `index.html`, choose **Open with**, and select a browser.
-6. Sign in using the demo account details below.
 
 ## Sign-In Instructions
 
